@@ -36,3 +36,8 @@ Internal testing is for eligible App Store Connect team users, not general custo
 Try automatic purchase capture from Chase or Wells Fargo notifications (iOS 27), editable categories with custom icons and colors, dark mode, monthly history with sorting and search, and payment reminders. Check that captured amounts and merchants are correct and that repeated alerts do not duplicate purchases. Purchases can be assigned a category from Summary. Please report incorrect categorization, missing or duplicate purchases, sign-in problems, and layout issues, including your iPhone model and iOS version.
 
 Bank capture requires enabling it in Thrifty and configuring the bank notification automation in Shortcuts. Supported captures are added to your signed-in account when you next open Thrifty. If you connect Moneyboard, also compare statement-backed history and category appearances between apps.
+
+
+## Multi-bank beta coverage
+
+Use [the bank capture feedback template](beta-feedback.md) to collect bank/app/iOS versions, delivery versus capture outcomes, locked/unlocked behavior, duplicates, and redacted message structures. Shared grammar coverage is not a verified-bank list. Do not ask testers to submit account numbers or full raw notification screenshots.

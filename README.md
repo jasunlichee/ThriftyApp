@@ -28,10 +28,10 @@ The app screenshots use an isolated local demo with synthetic purchases, not a c
 Requires **iOS 27** and purchase alerts enabled in the bank's own app.
 
 1. Sign into Thrifty and enable **Settings → Bank purchases → Capture bank purchases**.
-2. Open **Setup guide**, tap **Add Shortcut** in the top-right corner, and swipe through the illustrated steps. Yellow highlights indicate the relevant controls.
+2. Open **Setup guide**, tap **Add Shortcut** in the top-right corner, and swipe through the illustrated steps. Yellow highlights indicate the relevant controls on the first four pages.
 3. In Shortcuts, tap **Edit**, tap the blue **App** field, and choose your banking apps.
 4. Keep notification **Body** connected to **Capture Bank Purchase** from the installed Thrifty app. Enable the automation and approve any requested permissions.
-5. After the next supported purchase alert, open Thrifty to sync the capture. Repeated alerts are checked for duplicates.
+5. Repeat setup for each bank. After the next supported purchase alert, open Thrifty to sync the capture. Repeated alerts are checked for duplicates.
 
 <p>
   <img src="docs/screenshots/setup-2.png" alt="Tap Edit in Shortcuts" width="200">
@@ -77,5 +77,6 @@ The Firebase client configuration is now excluded from tracking and remains loca
 - [Shared category icons and colors](docs/category-appearances.json)
 - [Local notification proof of concept](docs/chase-notification-poc.md)
 - [TestFlight checklist and suggested beta notes](docs/testflight.md)
+- [Bank capture beta feedback template](docs/beta-feedback.md)
 
 The merchant classifier includes MIT-licensed derived data; attribution is retained in the source and in-app Acknowledgments.

@@ -185,6 +185,7 @@ final class ThriftyUITests: XCTestCase {
                 image.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
                     .press(forDuration: 0.05, thenDragTo: image.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)))
             } else {
+                XCTAssertTrue(app.staticTexts["Done! Repeat this for each bank"].exists)
                 app.buttons["Close"].tap()
             }
         }

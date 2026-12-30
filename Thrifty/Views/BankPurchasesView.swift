@@ -187,7 +187,7 @@ struct BankShortcutSetupGuide: View {
         ("Tap Edit", "BankSetupEdit", CGRect(x: 950, y: 180, width: 200, height: 145)),
         ("Tap the blue App field", "BankSetupApp", CGRect(x: 235, y: 650, width: 170, height: 110)),
         ("Choose your bank apps", "BankSetupBanks", CGRect(x: 8, y: 1610, width: 1188, height: 140)),
-        ("Turn on in shortcut options", "BankSetupEnable", CGRect(x: 912, y: 216, width: 75, height: 75))
+        ("Done! Repeat this for each bank", "BankSetupEnable", .zero)
     ]
 
     var body: some View {
@@ -248,13 +248,15 @@ private struct BankSetupScreenshot: View {
                     .offset(y: -cropTop * scale)
                     .accessibilityLabel("Shortcuts screenshot")
                     .accessibilityIdentifier("bank.setup.image.\(page)")
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.yellow.opacity(0.14))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.yellow, lineWidth: 3))
-                    .frame(width: highlight.width * scale, height: highlight.height * scale)
-                    .offset(x: highlight.minX * scale, y: (highlight.minY - cropTop) * scale)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                if !highlight.isEmpty {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.yellow.opacity(0.14))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.yellow, lineWidth: 3))
+                        .frame(width: highlight.width * scale, height: highlight.height * scale)
+                        .offset(x: highlight.minX * scale, y: (highlight.minY - cropTop) * scale)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             .frame(width: width, height: height, alignment: .topLeading)
             .clipped()

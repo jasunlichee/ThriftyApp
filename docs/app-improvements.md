@@ -82,7 +82,7 @@ Category-list icon backgrounds and editor picker targets now use fixed 44-by-44-
 
 ## Full-screen guide and expanded bank grammars
 
-The setup guide presents full screen with a uniform title/image layout and no vertical scrolling or descriptive paragraphs. Five dots overlay each screenshot; swipe horizontally to change steps. Add Shortcut appears in the first page’s navigation bar; other pages have Open Shortcuts. Close dismisses the guide. Original screenshots are cropped in the view to remove their status bars, with yellow overlays highlighting the relevant controls. The final image highlights shortcut options; the supplied screenshot still shows the automation off and is not a completed-state example.
+The setup guide presents full screen with a uniform title/image layout and no vertical scrolling or descriptive paragraphs. Five dots overlay each screenshot; swipe horizontally to change steps. Add Shortcut appears in the first page’s navigation bar; other pages have Open Shortcuts. Close dismisses the guide. Original screenshots are cropped in the view to remove their status bars, with yellow overlays highlighting the relevant controls. The final page says “Done! Repeat this for each bank” and has no highlight, as requested. The supplied screenshot still shows the automation off; enabling the actual automation remains a Shortcuts setup requirement.
 
 The shared parser now recognizes additional explicit US purchase/charge grammars and common major-bank labels. This is synthetic-tested compatibility, not a claim of verified support for every bank. See the format coverage notes and README.
 
