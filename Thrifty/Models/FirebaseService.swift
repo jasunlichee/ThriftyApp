@@ -259,6 +259,7 @@ class FirebaseService: ObservableObject {
     }
     
     func saveData(completion: ((Bool) -> Void)? = nil) {
+        currentUser.ensureCurrentMonth()
         guard !isLocalPreview else { completion?(true); return }
         refreshBankCaptureProfile()
         saveUserData(user: currentUser, completion: completion)
@@ -339,7 +340,10 @@ class FirebaseService: ObservableObject {
                    self.currentUser.categoryAppearances == user.categoryAppearances,
                    self.currentUser.moneyboardRulesJSON == user.moneyboardRulesJSON,
                    self.currentUser.moneyboardBillIDs == user.moneyboardBillIDs,
-                   self.currentUser.budget == user.budget { return }
+                   self.currentUser.budget == user.budget,
+                   self.currentUser.months.first(where: {
+                       Calendar.current.isDate($0.startDate, equalTo: Date(), toGranularity: .month)
+                   })?.budget == user.budget { return }
                 self.currentUser.customCategories = user.customCategories
                 self.currentUser.removedCategories = user.removedCategories
                 self.currentUser.categoryAppearances = user.categoryAppearances
@@ -348,10 +352,7 @@ class FirebaseService: ObservableObject {
                 }
                 self.currentUser.moneyboardRulesJSON = user.moneyboardRulesJSON
                 self.currentUser.moneyboardBillIDs = user.moneyboardBillIDs
-                self.currentUser.budget = user.budget
-                if let index = self.currentUser.months.firstIndex(where: {
-                    Calendar.current.isDate($0.startDate, equalTo: Date(), toGranularity: .month)
-                }) { self.currentUser.months[index].budget = user.budget }
+                self.currentUser.setMonthlyBudget(user.budget)
                 self.refreshBankCaptureProfile()
             }
         }

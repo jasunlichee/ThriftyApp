@@ -119,16 +119,36 @@ struct ThriftyUser: Identifiable, Codable {
         }
     }
 
+    /// The account budget controls this month; historical months retain their snapshots.
+    func monthlyBudget(for month: Month, at date: Date = Date(), calendar: Calendar = .current) -> Double {
+        calendar.isDate(month.startDate, equalTo: date, toGranularity: .month) ? budget : month.budget
+    }
+
+    @discardableResult
+    mutating func setMonthlyBudget(_ amount: Double, at date: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard amount.isFinite, amount >= 0, amount <= 999_999_999.99 else { return false }
+        let changed = budget != amount
+        budget = amount
+        return ensureCurrentMonth(at: date, calendar: calendar) || changed
+    }
+
     @discardableResult
     mutating func ensureCurrentMonth(at date: Date = Date(), calendar: Calendar = .current) -> Bool {
         if let index = months.firstIndex(where: { calendar.isDate($0.startDate, equalTo: date, toGranularity: .month) }) {
-            guard index != 0 else { return false }
-            months.insert(months.remove(at: index), at: 0)
-        } else {
-            guard let interval = calendar.dateInterval(of: .month, for: date) else { return false }
-            let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start
-            months.insert(Month(budget: budget, purchases: [], startDate: interval.start, endDate: lastDay), at: 0)
+            var changed = false
+            if index != 0 {
+                months.insert(months.remove(at: index), at: 0)
+                changed = true
+            }
+            if months[0].budget != budget {
+                months[0].budget = budget
+                changed = true
+            }
+            return changed
         }
+        guard let interval = calendar.dateInterval(of: .month, for: date) else { return false }
+        let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start
+        months.insert(Month(budget: budget, purchases: [], startDate: interval.start, endDate: lastDay), at: 0)
         return true
     }
 
@@ -146,4 +166,21 @@ struct ThriftyUser: Identifiable, Codable {
 
 extension ThriftyUser {
     static let sampleUser: ThriftyUser = ThriftyUser(id: "0", email: "sample@gmail.com", billingCycle: Date(), months: [], budget: 1000.00)
+}
+
+/// Budget entry accepts common currency formatting without relaxing purchase validation.
+enum MonthlyBudgetInput {
+    static func amount(_ text: String) -> Double? {
+        var value = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if value.hasPrefix("$") { value.removeFirst(); value = value.trimmingCharacters(in: .whitespaces) }
+        let multiplier = value.hasSuffix("k") ? 1000.0 : 1.0
+        if multiplier != 1 { value.removeLast() }
+        if value.contains(",") {
+            guard value.range(of: #"^[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?$"#, options: .regularExpression) != nil else { return nil }
+            value = value.replacingOccurrences(of: ",", with: "")
+        }
+        guard let base = Purchase.validAmount(value, allowZero: true) else { return nil }
+        let amount = base * multiplier
+        return amount.isFinite && amount <= 999_999_999.99 ? amount : nil
+    }
 }

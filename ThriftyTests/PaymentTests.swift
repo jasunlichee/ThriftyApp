@@ -4,6 +4,40 @@ import UIKit
 @testable import Thrifty
 
 final class PaymentTests: XCTestCase {
+    func testBudgetInputAcceptsCommonFormatsAndRejectsMalformedValues() {
+        for text in ["1500", "1,500", "$1,500.00", "1.5k", "1.5K", "  $ 1500  "] {
+            XCTAssertEqual(MonthlyBudgetInput.amount(text), 1500, text)
+        }
+        XCTAssertEqual(MonthlyBudgetInput.amount("0"), 0)
+        XCTAssertEqual(MonthlyBudgetInput.amount("2,500.75"), 2500.75)
+        for text in ["", "1,5", "1,50.00", "-100", "NaN", "1e3", "12.345", "1.5kk", "1000000k", "$", "1,000,00"] {
+            XCTAssertNil(MonthlyBudgetInput.amount(text), text)
+        }
+        XCTAssertNil(Purchase.validAmount("1.5k")) // Purchase validation remains strict.
+    }
+
+    func testSyncedBudgetRepairsCurrentMonthAndPreservesHistory() {
+        let now = date("2026-12-30")
+        let current = Month(budget: 1500, purchases: [], startDate: date("2026-12-01"), endDate: date("2026-12-31"))
+        let history = Month(budget: 800, purchases: [], startDate: date("2026-11-01"), endDate: date("2026-11-30"))
+        var user = ThriftyUser(id: "synthetic-budget", email: "", billingCycle: now, months: [current, history], budget: 1000)
+        XCTAssertEqual(user.monthlyBudget(for: current, at: now, calendar: calendar), 1000)
+        XCTAssertEqual(user.monthlyBudget(for: history, at: now, calendar: calendar), 800)
+        XCTAssertTrue(user.ensureCurrentMonth(at: now, calendar: calendar))
+        XCTAssertEqual(user.months[0].budget, 1000)
+        XCTAssertEqual(user.months[0].id, current.id)
+        XCTAssertEqual(user.months[1].budget, 800)
+        XCTAssertFalse(user.ensureCurrentMonth(at: now, calendar: calendar))
+        XCTAssertTrue(user.setMonthlyBudget(1500, at: now, calendar: calendar))
+        XCTAssertEqual(user.months[0].budget, 1500)
+        XCTAssertTrue(user.setMonthlyBudget(1000, at: now, calendar: calendar))
+        XCTAssertEqual(user.budget, 1000)
+        XCTAssertEqual(user.months[0].budget, 1000)
+        XCTAssertEqual(user.months[1].budget, 800)
+        XCTAssertFalse(user.setMonthlyBudget(.infinity, at: now, calendar: calendar))
+        XCTAssertEqual(user.budget, 1000)
+    }
+
     func testExactCategoryColorRoundTripsAndUsesReadableText() throws {
         let custom = CategoryAppearance(icon: "tag", theme: .porange, isCustom: true, colorHex: "#102aef")
         let restored = try JSONDecoder().decode(CategoryAppearance.self, from: JSONEncoder().encode(custom))

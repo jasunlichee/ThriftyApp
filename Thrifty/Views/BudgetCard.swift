@@ -1,78 +1,59 @@
-//
-//  BudgetCard.swift
-//  Thrifty
-//
-//  Created by Jason Li on 11/7/24.
-//
-
 import SwiftUI
 
 struct BudgetCard: View {
-    @Binding var budget: Double
     @Binding var amountText: String
-    var body: some View {
-        VStack {
-            HStack{
-                Text("Current:")
-                    .font(.headline)
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                
-                Text("$\(budget, specifier: "%.2f")")
-                    .padding()
-                
-                
-            }
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: 60)
-            
-            
-            HStack {
-                Button(action: {
-                    adjust(by: -50)
-                }) {
-                    Image(systemName: "minus.circle.fill")
-                        .foregroundColor(.gray)
-                        .font(.headline)
-                }
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
-                        .frame(width: 130, height: 40)
-                        .padding()
-                        
-                    TextField("Amount", text: $amountText)
-                        .keyboardType(.decimalPad)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground))
-                        .padding()
-                        .frame(maxWidth: 200)
-                        .multilineTextAlignment(.center)
-                }
-                Button(action: {
-                    adjust(by: 50)
-                }) {
-                    Image(systemName: "plus.circle.fill")
-                        .foregroundColor(.gray)
-                        .font(.headline)
-                    
-                }
-            }
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: 60)
-            .cornerRadius(10)
-            
-        }
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .cornerRadius(10)
-    }
+    @FocusState private var editingAmount: Bool
+    private let presets = [500, 1000, 1500, 2000, 2500, 3000]
+    private var amount: Double? { MonthlyBudgetInput.amount(amountText) }
 
-    private func adjust(by delta: Double) {
-        guard let amount = Purchase.validAmount(amountText, allowZero: true) else { return }
-        let value = min(999_999_999.99, max(0, amount + delta))
-        amountText = Purchase.toString(for: value)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("How much would you like to spend each month?").font(.headline)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("$").foregroundStyle(.secondary)
+                TextField("1,500", text: $amountText)
+                    .keyboardType(.decimalPad)
+                    .focused($editingAmount)
+                    .accessibilityLabel("Monthly budget in dollars")
+                    .accessibilityIdentifier("budget.amount")
+            }
+            .font(.largeTitle.weight(.semibold))
+            .padding(14)
+            .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+            if let amount {
+                let days = Calendar.current.range(of: .day, in: .month, for: Date())?.count ?? 30
+                Text("About " + (amount / Double(days)).formatted(.currency(code: "USD")) + " per day this month")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } else if !amountText.isEmpty {
+                Text("Enter a valid amount, such as 1500, 1,500, or 1.5k.")
+                    .font(.caption).foregroundStyle(.red)
+            }
+            Text("Or choose an amount").font(.subheadline).foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 10) {
+                ForEach(presets, id: \.self) { preset in
+                    Button {
+                        amountText = String(preset)
+                        editingAmount = false
+                    } label: {
+                        Text(Double(preset).formatted(.currency(code: "USD").precision(.fractionLength(0))))
+                            .frame(maxWidth: .infinity, minHeight: 38)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(amount == Double(preset) ? Color.accentColor : .secondary)
+                    .accessibilityIdentifier("budget.preset.\(preset)")
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { editingAmount = false }
+            }
+        }
     }
 }
 
 #Preview {
-    BudgetCard(budget: .constant(200.0), amountText: .constant("100.00"))
+    BudgetCard(amountText: .constant("1500"))
 }

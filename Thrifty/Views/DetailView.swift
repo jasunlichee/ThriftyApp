@@ -38,7 +38,8 @@ struct DetailView: View {
         List {
             MonthCard(purchases: $purchases, month: $month, showsChevron: false,
                       spendingOverride: Month.spendingOutsideBills(purchases, billIDs: billIDs),
-                      showsBudgetDifference: !Calendar.current.isDate(month.startDate, equalTo: Date(), toGranularity: .month))
+                      showsBudgetDifference: !Calendar.current.isDate(month.startDate, equalTo: Date(), toGranularity: .month),
+                      budgetOverride: firestoreManager.currentUser.monthlyBudget(for: month))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))

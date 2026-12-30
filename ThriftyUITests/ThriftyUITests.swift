@@ -15,6 +15,35 @@ final class ThriftyUITests: XCTestCase {
         return app
     }
 
+    func testBudgetPresetsAndSyncedSummaryStayConsistent() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--thrifty-demo", "--thrifty-budget-sync-fixtures"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["settings.budget"].tap()
+        XCTAssertTrue(app.textFields["budget.amount"].waitForExistence(timeout: 5))
+        app.buttons["budget.preset.1500"].tap()
+        XCTAssertEqual(app.textFields["budget.amount"].value as? String, "1500")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Feature-monthly-budget"; shot.lifetime = .keepAlways; add(shot)
+        app.buttons["budget.save"].tap()
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.staticTexts["$1500.00"].waitForExistence(timeout: 5))
+        app.buttons["home.purchaseDetails"].tap()
+        XCTAssertTrue(app.staticTexts["$1500.00"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["demo.syncBudget"].tap()
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.staticTexts["$1000.00"].waitForExistence(timeout: 5))
+        app.buttons["home.purchaseDetails"].tap()
+        XCTAssertTrue(app.staticTexts["$1000.00"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["$1500.00"].exists)
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["settings.budget"].tap()
+        XCTAssertEqual(app.textFields["budget.amount"].value as? String, "1000.00")
+    }
+
     func testCaptureReadmeFeatureGallery() {
         let app = XCUIApplication()
         func launch(dark: Bool) {

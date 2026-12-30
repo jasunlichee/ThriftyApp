@@ -25,6 +25,9 @@ These screenshots were captured from the app on an iPhone using an isolated demo
 
 The home screen compares spending with your monthly budget. Hold and drag around the ring to inspect a category, or tap Summary to search, sort, and edit purchases. Date and category headings make longer lists easier to scan.
 
+Set your monthly limit in Settings with a dollar field, quick presets, and a daily average preview. Pasted values such as `1,500` and `1.5k` work too. The synced account budget applies throughout the current month; historical months retain their own snapshots.
+
+
 ### Review, organize, and personalize
 
 | Monthly history | A month in detail | Your categories |

@@ -21,17 +21,15 @@ struct SetupView: View {
             Text("Account Setup")
                 .font(.largeTitle)
             
-            BudgetCard(budget: $budget, amountText: $amountText)
-                .frame(maxWidth: 300)
+            BudgetCard(amountText: $amountText)
+                .frame(maxWidth: 480)
                 .padding()
                 .shadow(radius: 2)
             
             Button(action: {
-                guard let amount = Purchase.validAmount(amountText, allowZero: true) else { return }
+                guard let amount = MonthlyBudgetInput.amount(amountText) else { return }
                 budget = amount
-                if let index = firestoreManager.currentUser.months.firstIndex(where: {
-                    Calendar.current.isDate($0.startDate, equalTo: Date(), toGranularity: .month)
-                }) { firestoreManager.currentUser.months[index].budget = amount }
+                firestoreManager.currentUser.setMonthlyBudget(amount)
                 firestoreManager.currentUser.payments = firestoreManager.currentUser.payments ?? []
                 firestoreManager.currentUser.cycleSet = true
                 firestoreManager.saveData()
@@ -39,7 +37,7 @@ struct SetupView: View {
             }) {
                 Text("Save")
             }
-            .disabled(Purchase.validAmount(amountText, allowZero: true) == nil)
+            .disabled(MonthlyBudgetInput.amount(amountText) == nil)
             .padding()
 
             

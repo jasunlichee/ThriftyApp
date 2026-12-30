@@ -4,7 +4,7 @@
 
 - Release scheme: `Thrifty` (not `ThriftyChasePOC`).
 - Bundle identifier: `jasunlichee.Thrifty`; keep this identifier to update the existing app.
-- Current marketing version: `1.1`. Confirm the version and latest uploaded build in App Store Connect before uploading; use a new build number.
+- Current marketing version: `1.2` (local app build number `2`; Xcode Cloud may assign its workflow build number). Confirm the version and latest uploaded build in App Store Connect before uploading; use a new build number.
 - Release archive attempted on December 30, 2026 with build number `2026123001`. It failed before producing a distributable archive: the configured team is a Personal Team, with no provisioning profile for the app's Sign in with Apple and Push Notifications capabilities.
 - Nothing has been uploaded or submitted for review.
 

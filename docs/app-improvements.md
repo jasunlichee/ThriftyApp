@@ -93,3 +93,15 @@ The repository README now documents features, setup, synthetic screenshots, bank
 The README's main gallery now covers the app itself: the budget ring, date/category purchase grouping, uncategorized review, monthly history and statement detail, category icons/colors, card and recurring payments, manual entry, and dark mode. Screenshots use the isolated Debug preview user with synthetic merchants, four historical statement months, custom categories, and payment schedules. README fixtures use the normal three-tab arrangement without the developer preview banner. No real account data or raw bank notifications are used.
 
 A reusable gallery UI test captures the screens. An unused `home.content` accessibility identifier was removed because it propagated to child controls on the test device and hid their individual identifiers. This changes automation metadata only, not layout or navigation behavior. The setup guide's navigation title is now empty as requested.
+
+
+## Consistent synced budgets and clearer entry
+
+The account-level budget is canonical for the current month. Loading or saving an account repairs an outdated current-month budget snapshot; the Moneyboard snapshot listener also repairs it even when the account-level value was already equal. The purchase detail summary explicitly resolves its budget through the account for the current month and uses each historical month's own snapshot for past months. No new Firebase fields or collections are introduced.
+
+Monthly Budget now uses a prominent currency field, six whole-button presets, a daily average preview, and a navigation-bar Save action. Account setup shares the same entry component. Budget-only parsing accepts dollar/grouped values and a `k` suffix while continuing to reject malformed, negative, nonfinite, exponent, or oversized input; purchase amount validation remains unchanged.
+
+Verification: 18 model tests passed on the physical iPhone, including formatting, 1500→1000 budget normalization, stable month IDs, and historical budget preservation. The UI test initially could not start because device automation timed out; it passed after the iPhone was unlocked, confirming home, Summary, and Settings all show the synced 1000 budget after setting 1500. Only synthetic local account data was used. The updated app was reopened normally after testing.
+
+
+The regular app's marketing version is now 1.2, with local build number 2, to distinguish the new beta from existing 1.1 builds. The Cloud workflow may replace the build number with its own sequence. The owner reported Cloud build 11 passed before this budget-fix/version commit was pushed; that build cannot include these subsequent changes.

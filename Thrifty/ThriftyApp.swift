@@ -256,6 +256,12 @@ private struct ThriftyDemoView: View {
                     if isReadmeFixture {
                         SettingsLink(name: "Categories", icon: "tag", destination: CategorySettingsView())
                     }
+                    SettingsLink(name: "Budget", icon: "creditcard.and.123", destination: BudgetSetting(budget: $manager.currentUser.budget))
+                        .accessibilityIdentifier("settings.budget")
+                    if ProcessInfo.processInfo.arguments.contains("--thrifty-budget-sync-fixtures") {
+                        Button("Apply synthetic Moneyboard budget") { manager.currentUser.setMonthlyBudget(1000) }
+                            .accessibilityIdentifier("demo.syncBudget")
+                    }
                     SettingsLink(name: "Payments", icon: "calendar.badge.clock", destination: PaymentsView())
                         .accessibilityIdentifier("settings.payments")
                     BankPurchaseSettingsLinks()
