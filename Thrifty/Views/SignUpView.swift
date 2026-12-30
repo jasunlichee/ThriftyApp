@@ -35,6 +35,8 @@ struct SignUpView: View {
                     }
                 }){
                     Text("Sign Up")
+                        .frame(maxWidth: .infinity, minHeight: 55)
+                        .contentShape(Rectangle())
                 }
                 .foregroundColor(.white)
                 .frame(height: 55)

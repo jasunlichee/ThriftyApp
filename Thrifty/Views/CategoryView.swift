@@ -9,11 +9,14 @@ import SwiftUI
 
 struct CategoryView: View {
     var category: String
+    var appearance: CategoryAppearance? = nil
+
+    private var style: CategoryAppearance { appearance ?? .defaultAppearance(for: category) }
 
     var body: some View {
         
         HStack{
-            Image(systemName: Purchase.icon(for: category))
+            Image(systemName: appearance?.icon ?? Purchase.icon(for: category))
                 .resizable()
                 .scaledToFit()
                 .frame(width: 30, height: 30)
@@ -23,8 +26,10 @@ struct CategoryView: View {
         }
         .padding()
         .frame(width: 160, height: 60, alignment: .leading)
-        .background(Purchase.theme(for: category).mainColor)
+        .background(style.color)
+        .foregroundStyle(style.foregroundColor)
         .cornerRadius(10)
+        .contentShape(Rectangle())
 
     }
 }

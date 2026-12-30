@@ -14,47 +14,38 @@ struct SetupView: View {
     @Environment(\.dismiss) private var dismiss
     
     @EnvironmentObject var firestoreManager: FirebaseService
+    @State private var amountText = ""
     
     var body: some View {
-        let calendar = Calendar.current
-        let startOfMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: Date()))!
-        let endOfMonth = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: startOfMonth)!
         VStack {
             Text("Account Setup")
                 .font(.largeTitle)
             
-            Text("Set Billing Cycle")
-                .padding()
-                
-            Divider()
-                .frame(maxWidth: 300)
-            
-            DatePicker(
-                "Pick a date",
-                selection: $billingCycle,
-                in: startOfMonth...endOfMonth,
-                displayedComponents: [.date]
-            )
-            .datePickerStyle(GraphicalDatePickerStyle())
-            .labelsHidden()
-            .frame(width: 300)
-            
-            BudgetCard(budget: $budget, tempbudget: $budget)
+            BudgetCard(budget: $budget, amountText: $amountText)
                 .frame(maxWidth: 300)
                 .padding()
                 .shadow(radius: 2)
             
             Button(action: {
+                guard let amount = Purchase.validAmount(amountText, allowZero: true) else { return }
+                budget = amount
+                if let index = firestoreManager.currentUser.months.firstIndex(where: {
+                    Calendar.current.isDate($0.startDate, equalTo: Date(), toGranularity: .month)
+                }) { firestoreManager.currentUser.months[index].budget = amount }
+                firestoreManager.currentUser.payments = firestoreManager.currentUser.payments ?? []
                 firestoreManager.currentUser.cycleSet = true
+                firestoreManager.saveData()
                 dismiss()
             }) {
                 Text("Save")
             }
+            .disabled(Purchase.validAmount(amountText, allowZero: true) == nil)
             .padding()
 
             
             
         }
+        .onAppear { amountText = Purchase.toString(for: budget) }
         .toolbar{
             ToolbarItem(placement: .topBarTrailing){
                 Text("")

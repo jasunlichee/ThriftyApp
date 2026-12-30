@@ -12,8 +12,10 @@ struct MonthlyHeaderView: View {
     @Binding var budget: Double
     @Binding var purchases: [Purchase]
     
+    var billIDs: Set<String> = []
+
     private var moneySpent: Double {
-        purchases.reduce(0) { $0 + $1.cost }
+        Month.spendingOutsideBills(purchases, billIDs: billIDs)
     }
     
     private var progress: Double {

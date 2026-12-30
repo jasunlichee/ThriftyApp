@@ -10,12 +10,33 @@ import Firebase
 import FirebaseAuth
 import FirebaseFirestore
 import GoogleSignIn
+import UserNotifications
 
 
 
 @main
 struct ThriftyApp: App {
+    @AppStorage("thrifty.nightMode") private var nightMode = false
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+
+    var body: some Scene {
+        WindowGroup {
+            Group {
+            if ThriftyDemoLaunch.isEnabled {
+                ThriftyDemoView()
+            } else if ChasePOCLaunch.isEnabled {
+                NavigationStack { ChaseNotificationSetupView() }
+            } else {
+                ThriftyAccountView()
+            }
+            }
+            .preferredColorScheme(nightMode ? .dark : .light)
+        }
+    }
+}
+
+// Instantiate the existing account flow only outside isolated local POC/test launches.
+private struct ThriftyAccountView: View {
     @StateObject private var googleVM = GoogleVM()
     @StateObject private var appleVM = AppleVM()
     @StateObject var firestoreManager = FirebaseService()
@@ -25,42 +46,43 @@ struct ThriftyApp: App {
     @State private var billingCycle: Date = Date()
     @State private var cycleSet: Bool = false
 
+    @State private var tabGeneration: [Int: Int] = [:]
     @State private var selection: Int = 1
     @State private var budget: Double = 0.0
     
     @State private var isLoading = true
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var bankNavigation = BankPurchaseNavigation.shared
+    @ObservedObject private var paymentNavigation = PaymentNavigation.shared
     
-    var body: some Scene {
-        WindowGroup {
+    var body: some View {
+        Group {
             if firestoreManager.isLoading {
                 LoadingView()
-            } else if firestoreManager.loggedIn{
+            } else if firestoreManager.loggedIn && !firestoreManager.currentUser.months.isEmpty {
                 
                 //$firestoreManager.currentUser.months
                 
                 TabView (selection: $selection){
                     MonthlyView(month: $firestoreManager.currentUser.months[0])
+                    .id(tabGeneration[1, default: 0])
                     .environmentObject(firestoreManager)
                     .tabItem {
                         Image(systemName: "house")
                     }
                     .tag(1)
                     .toolbar(.visible, for: .tabBar)
-                    .onAppear() {
-                        self.selection = 1
-                    }
                     
                     HistoryView(months: $firestoreManager.currentUser.months)
+                    .id(tabGeneration[2, default: 0])
                     .tabItem {
                         Image(systemName: "clock")
                     }
                     .tag(2)
                     .toolbar(.visible, for: .tabBar)
-                    .onAppear() {
-                        self.selection = 2
-                    }
                     
                     ProfileView(loggedIn: $loggedIn, billingCycle: $firestoreManager.currentUser.billingCycle, isLoading: $isLoading)
+                    .id(tabGeneration[3, default: 0])
                     .environmentObject(firestoreManager)
                     .environmentObject(googleVM)
                     .environmentObject(appleVM)
@@ -69,14 +91,46 @@ struct ThriftyApp: App {
                     }
                     .tag(3)
                     .toolbar(.visible, for: .tabBar)
-                    .onAppear() {
-                        self.selection = 3
+                }
+                .environmentObject(firestoreManager)
+                .onChange(of: selection) { tabGeneration[$0, default: 0] += 1 }
+                .onAppear { firestoreManager.refreshForActiveScene() }
+                .onChange(of: scenePhase) { if $0 == .active { firestoreManager.refreshForActiveScene() } }
+                .onReceive(NotificationCenter.default.publisher(for: .bankCaptureArrived)) { _ in
+                    if scenePhase == .active { firestoreManager.importCapturedBankPurchases() }
+                }
+                .sheet(item: $bankNavigation.destination) { destination in
+                    NavigationStack {
+                        BankPurchaseDestination(purchaseID: destination.id).environmentObject(firestoreManager)
                     }
                 }
-                .onAppear(perform: {
-                    firestoreManager.checkBillingMonth()
-                    selection = 1
-                })
+                .safeAreaInset(edge: .top) {
+                    if let error = firestoreManager.saveError ?? firestoreManager.bankCaptureError {
+                        HStack {
+                            Text(error).font(.caption)
+                            Button("Retry") { firestoreManager.saveData(); firestoreManager.importCapturedBankPurchases() }
+                        }.padding(8).background(Theme.pcream.mainColor).foregroundColor(.black)
+                    }
+                }
+                .sheet(isPresented: $paymentNavigation.showPayments) {
+                    NavigationStack {
+                        PaymentsView().environmentObject(firestoreManager)
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) {
+                                    Button("Close") { paymentNavigation.showPayments = false }
+                                }
+                            }
+                    }
+                }
+            } else if let error = firestoreManager.loadError {
+                VStack(spacing: 16) {
+                    Text(error).multilineTextAlignment(.center)
+                    Button("Try again") { firestoreManager.checkAuthenticationStatus() }
+                    Button("Sign out") {
+                        try? firestoreManager.logOut()
+                        firestoreManager.loadError = nil
+                    }
+                }.padding()
             } else {
                 LoginView(loggedIn: $loggedIn)
                     .environmentObject(googleVM)
@@ -97,10 +151,99 @@ struct ThriftyApp: App {
 class AppDelegate: NSObject, UIApplicationDelegate {
   func application(_ application: UIApplication,
                    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+      guard !ChasePOCLaunch.isEnabled && !ThriftyDemoLaunch.isEnabled else { return true }
       FirebaseApp.configure()
+      UNUserNotificationCenter.current().delegate = self
       NotificationsManager.shared.requestPermission()
     return true
   }
 }
 
 
+
+// A debug-only, local preview for UI verification without any account or Firebase access.
+enum ThriftyDemoLaunch {
+    static var isEnabled: Bool {
+        #if DEBUG || THRIFTY_LOCAL_CHASE_POC
+        return ProcessInfo.processInfo.arguments.contains("--thrifty-demo")
+        #else
+        return false
+        #endif
+    }
+}
+
+private struct ThriftyDemoView: View {
+    @StateObject private var manager = FirebaseService(previewUser: Self.demoUser)
+    @State private var demoSelection = 1
+    @State private var demoTabGeneration: [Int: Int] = [:]
+    @State private var lastSetupURL = ""
+    @State private var preparedBankFixture = false
+    private var isBankFixture: Bool { ProcessInfo.processInfo.arguments.contains("--thrifty-bank-ui-fixtures") }
+
+    private static var demoUser: ThriftyUser {
+        let email = ProcessInfo.processInfo.arguments.contains("--thrifty-test-account") ? NotificationTestAccess.email : "demo@example.com"
+        var user = ThriftyUser(id: "local-demo", email: email, billingCycle: Date(), budget: 1000)
+        user.ensureCurrentMonth()
+        let purchase = Purchase(name: "SYNTHETIC CAFE", date: Date(), cost: 12.34, category: "Dining")
+        user.months[0].purchases = [purchase]
+        if ProcessInfo.processInfo.arguments.contains("--thrifty-ring-ui-fixtures") {
+            user.months[0].purchases.append(Purchase(name: "SYNTHETIC TRAVEL", date: Date(), cost: 12.34, category: "Travel"))
+        }
+        if ProcessInfo.processInfo.arguments.contains("--thrifty-history-performance-fixtures") {
+            let rows = (0..<1500).map { index in
+                let month = index % 10 + 1
+                return MoneyboardStatement.Row(date: String(format: "2026-%02d-15", month),
+                    name: "SYNTHETIC STATEMENT", amount: month.isMultiple(of: 2) ? 100 : 1000, cat: "Dining")
+            }
+            user.moneyboardStatements = [MoneyboardStatement(bank: "Chase", card: "0000", close: "2026-12-01", rows: rows)]
+        }
+        return user
+    }
+
+    var body: some View {
+        TabView(selection: $demoSelection) {
+            MonthlyView(month: $manager.currentUser.months[0])
+                .id(demoTabGeneration[1, default: 0])
+                .tabItem { Label("Home", systemImage: "house") }.tag(1)
+            NavigationStack { CategorySettingsView() }
+                .id(demoTabGeneration[2, default: 0])
+                .tabItem { Label("Categories", systemImage: "tag") }.tag(2)
+            HistoryView(months: $manager.currentUser.months)
+                .id(demoTabGeneration[3, default: 0])
+                .tabItem { Label("History", systemImage: "clock") }.tag(3)
+            NavigationStack {
+                List {
+                    SettingsLink(name: "Payments", icon: "calendar.badge.clock", destination: PaymentsView())
+                        .accessibilityIdentifier("settings.payments")
+                    BankPurchaseSettingsLinks()
+                    SettingsLink(name: "Night Mode", icon: "moon.stars", destination: TestView())
+                }.navigationTitle("Settings")
+            }
+            .id(demoTabGeneration[4, default: 0])
+            .tabItem { Label("Settings", systemImage: "gear") }.tag(4)
+        }
+        .environmentObject(manager)
+        .onChange(of: demoSelection) { demoTabGeneration[$0, default: 0] += 1 }
+        .environment(\.openURL, OpenURLAction { url in
+            guard isBankFixture else { return .systemAction }
+            lastSetupURL = url.absoluteString
+            return .handled
+        })
+        .onAppear {
+            if isBankFixture && !preparedBankFixture {
+                preparedBankFixture = true
+                try? BankCaptureStore.shared.configure(for: manager.currentUser, enabled: false)
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            VStack(spacing: 2) {
+                Text("Demo · changes stay on this device").font(.caption)
+                if isBankFixture && !lastSetupURL.isEmpty {
+                    Text(lastSetupURL).font(.caption2).accessibilityIdentifier("demo.openedSetupURL")
+                }
+            }
+            .frame(maxWidth: .infinity).padding(6)
+            .background(Theme.pcream.mainColor).foregroundColor(.black)
+        }
+    }
+}

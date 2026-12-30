@@ -9,7 +9,7 @@ import SwiftUI
 
 struct BudgetCard: View {
     @Binding var budget: Double
-    @Binding var tempbudget: Double
+    @Binding var amountText: String
     var body: some View {
         VStack {
             HStack{
@@ -29,7 +29,7 @@ struct BudgetCard: View {
             
             HStack {
                 Button(action: {
-                    if tempbudget >= 50 { tempbudget -= 50.0 }
+                    adjust(by: -50)
                 }) {
                     Image(systemName: "minus.circle.fill")
                         .foregroundColor(.gray)
@@ -37,19 +37,19 @@ struct BudgetCard: View {
                 }
                 ZStack {
                     RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.white)
+                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
                         .frame(width: 130, height: 40)
                         .padding()
                         
-                    TextField("Amount", value: $tempbudget, format: .currency(code: "USD"))
-                        .keyboardType(.numberPad)
-                        .background(.white)
+                    TextField("Amount", text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground))
                         .padding()
                         .frame(maxWidth: 200)
                         .multilineTextAlignment(.center)
                 }
                 Button(action: {
-                    tempbudget += 50.0
+                    adjust(by: 50)
                 }) {
                     Image(systemName: "plus.circle.fill")
                         .foregroundColor(.gray)
@@ -62,11 +62,17 @@ struct BudgetCard: View {
             .cornerRadius(10)
             
         }
-        .background(.white)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
         .cornerRadius(10)
+    }
+
+    private func adjust(by delta: Double) {
+        guard let amount = Purchase.validAmount(amountText, allowZero: true) else { return }
+        let value = min(999_999_999.99, max(0, amount + delta))
+        amountText = Purchase.toString(for: value)
     }
 }
 
 #Preview {
-    BudgetCard(budget: .constant(200.0), tempbudget: .constant(100.0))
+    BudgetCard(budget: .constant(200.0), amountText: .constant("100.00"))
 }

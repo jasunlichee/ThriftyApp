@@ -1,0 +1,47 @@
+{
+  "reviewedOn": "2026-12-29",
+  "scope": "US consumer banking notification research",
+  "syntheticOnly": true,
+  "enabledInRuntime": false,
+  "cases": [
+    {
+      "id": "chase-illustrative-transaction-with",
+      "bank": "chase",
+      "channel": "push_illustration_not_captured",
+      "evidence": "third_party_explicit_mockup",
+      "source": "https://monivera.app/banks/chase/",
+      "title": "Purchase",
+      "subtitle": null,
+      "body": "You made a $12.34 transaction with SYNTHETIC MARKET on your card ending in 0000.",
+      "candidateNormalizationIfVerified": {"kind": "purchase", "merchant": "SYNTHETIC MARKET", "amountMinor": 1234, "currency": "USD"},
+      "currentParserExpected": "unsupportedFormat",
+      "releaseGate": "Confirm an actual current iOS Chase push body and title/subtitle context."
+    },
+    {
+      "id": "wells-fargo-sms-illustration",
+      "bank": "wells_fargo",
+      "channel": "sms_illustration_not_verified_push",
+      "evidence": "third_party_vendor_illustration",
+      "source": "https://imagetotable.ai/blog/sms-bank-alert-transaction-screenshot",
+      "title": null,
+      "subtitle": null,
+      "body": "Wells Fargo: A purchase of $12.34 was made with your debit card at SYNTHETIC MARKET",
+      "candidateNormalizationIfVerified": {"kind": "purchase", "merchant": "SYNTHETIC MARKET", "amountMinor": 1234, "currency": "USD"},
+      "currentParserExpected": "unsupportedFormat",
+      "releaseGate": "Obtain a current US Wells Fargo iOS purchase-push example; do not substitute SMS wording."
+    },
+    {
+      "id": "citi-historical-push-transaction-exceeds",
+      "bank": "citi",
+      "channel": "push_historical_platform_not_confirmed",
+      "evidence": "consumer_screenshot_published_2024_10_24",
+      "source": "https://chromamine.com/2024/10/get-notifications-for-all-card-transactions/",
+      "title": "Citi Alert: Transaction Exceeds",
+      "subtitle": null,
+      "body": "A $12.34 transaction was made at SYNTHETIC MARKET on card ending in 0000. View details now.",
+      "candidateNormalizationIfVerified": {"kind": "purchase", "merchant": "SYNTHETIC MARKET", "amountMinor": 1234, "currency": "USD"},
+      "currentParserExpected": "unsupportedFormat",
+      "releaseGate": "Confirm current Citi US iOS output, card variants, redacted fields, and Shortcuts forwarding."
+    }
+  ]
+}

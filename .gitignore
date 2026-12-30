@@ -1,0 +1,17 @@
+# Per-user Xcode state and local build output
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcarchive
+*.ipa
+*.dSYM/
+
+# Local signing credentials
+*.p12
+*.p8
+*.mobileprovision
+.env
+.env.*
+!.env.example

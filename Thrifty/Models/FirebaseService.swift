@@ -20,10 +20,36 @@ class FirebaseService: ObservableObject {
     @Published var currentUser: ThriftyUser = ThriftyUser.sampleUser
     @Published var loggedIn: Bool = false
     @Published var isLoading: Bool = true
-    //@Published var appleVM: AppleVM
+    @Published var loadError: String?
+    @Published var saveError: String?
+    @Published var bankCaptureError: String?
+    private(set) var isLocalPreview = false
+    private var categoryListener: ListenerRegistration?
+    private var statementDecodingTask: Task<[MoneyboardStatement], Error>?
+    private var statementLoadGeneration = 0
+    private var statementListener: ListenerRegistration?
+    @Published var statementSyncError: String?
+    private var isImportingBankPurchases = false
+    private let captureStore: BankCaptureStore
         
-    init() {
-        checkAuthenticationStatus()
+    init(previewUser: ThriftyUser? = nil, captureStore: BankCaptureStore = .shared) {
+        self.captureStore = captureStore
+        if let user = previewUser {
+            isLocalPreview = true
+            currentUser = user
+            currentUser.ensureCurrentMonth()
+            loggedIn = true
+            isLoading = false
+        } else {
+            checkAuthenticationStatus()
+        }
+    }
+
+    var canAccessNotificationTestTools: Bool {
+        guard loggedIn else { return false }
+        if isLocalPreview { return NotificationTestAccess.allows(authenticatedEmail: currentUser.email) }
+        guard let user = Auth.auth().currentUser, user.uid == currentUser.id else { return false }
+        return NotificationTestAccess.allows(authenticatedEmail: user.email)
     }
 
     func checkAuthenticationStatus() {
@@ -39,36 +65,51 @@ class FirebaseService: ObservableObject {
     }
 
     func loadUserData(userID: String) {
-        print("Loading")
-        let db = Firestore.firestore()
-        db.collection("users").document(userID).getDocument { document, error in
-            if let document = document, document.exists {
-                do {
-                    let userData = try document.data(as: ThriftyUser.self)
-                    self.currentUser = userData
-                    self.loggedIn = true
-                    self.checkBillingMonth()
-                    if(!self.isSameMonthAndYear(as: self.currentUser.months[0].startDate)){
-                        self.addCurrentMonth(userID: self.currentUser.id)
-                    }
-                    NotificationsManager.shared.removeAllNotifications()
-                    NotificationsManager.shared.scheduleMonthlyNotification(billingDate: self.currentUser.billingCycle)
-                    self.isLoading = false;
-                    print("User data loaded: \(userData)")
-                } catch {
-                    print("Error decoding user data: \(error)")
-                    self.isLoading = false;
+        guard !isLocalPreview else { return }
+        isLoading = true
+        loadError = nil
+        Firestore.firestore().collection("users").document(userID).getDocument { document, error in
+            Task { @MainActor in
+                guard Auth.auth().currentUser?.uid == userID else {
+                    self.isLoading = false
+                    self.loggedIn = false
+                    return
                 }
-            } else {
-                print("User document does not exist, creating new user")
-                let email = Auth.auth().currentUser?.email ?? "No email provided"
-                self.createNewUserData(userID: userID, email: email, billingCycle: Date())
-                self.loggedIn = true
-                self.isLoading = false;
+                guard error == nil, let document = document else {
+                    self.loadError = "Your account could not be loaded. Check your connection and try again."
+                    self.isLoading = false
+                    return
+                }
+                if document.exists {
+                    do {
+                        let user = try document.data(as: ThriftyUser.self)
+                        guard user.id == userID else { throw CocoaError(.coderReadCorrupt) }
+                        self.currentUser = user
+                        self.listenForStatements(userID: userID)
+                        let migratedPayments = self.currentUser.migrateLegacyPayments()
+                        let changed = self.currentUser.ensureCurrentMonth() || migratedPayments
+                        self.loggedIn = true
+                        self.isLoading = false
+                        self.refreshBankCaptureProfile()
+                        if changed { self.saveData() }
+                        self.importCapturedBankPurchases()
+                        NotificationsManager.shared.schedulePaymentReminders(for: self.currentUser)
+                    } catch {
+                        self.loadError = "Your saved account could not be read. Your data has not been replaced."
+                        self.isLoading = false
+                    }
+                } else if document.metadata.isFromCache {
+                    self.loadError = "Connect to the internet to load your account."
+                    self.isLoading = false
+                } else {
+                    self.createNewUserData(userID: userID, email: Auth.auth().currentUser?.email ?? "", billingCycle: Date())
+                    self.loggedIn = true
+                    self.isLoading = false
+                }
             }
         }
     }
-    
+
     func reauthenticateWithEmailPassword(email: String, password: String) async throws {
         guard let user = Auth.auth().currentUser else {
             throw NSError(domain: "FirebaseAuthError", code: -1, userInfo: [NSLocalizedDescriptionKey: "No authenticated user found."])
@@ -148,8 +189,13 @@ class FirebaseService: ObservableObject {
     
     func signOutWithGoogle() {
         do {
+            try captureStore.pauseCapture()
             try Auth.auth().signOut()
             GIDSignIn.sharedInstance.signOut()
+            NotificationsManager.shared.removePaymentReminders()
+            PaymentNavigation.shared.showPayments = false
+            BankPurchaseNavigation.shared.destination = nil
+            currentUser = .sampleUser
             self.loggedIn = false
         } catch let signOutError as NSError {
             print("Error signing out: \(signOutError.localizedDescription)")
@@ -157,6 +203,7 @@ class FirebaseService: ObservableObject {
     }
     
     func deleteData() async throws {
+        try captureStore.pauseCapture()
         let db = Firestore.firestore()
         let userRef = db.collection("users").document(currentUser.id)
         
@@ -168,11 +215,29 @@ class FirebaseService: ObservableObject {
             throw URLError(.badURL)
         }
         
+        let ownerID = user.uid
         try await user.delete()
+        try captureStore.removeAccountData(ownerID)
+        NotificationsManager.shared.removePaymentReminders()
+        PaymentNavigation.shared.showPayments = false
+        BankPurchaseNavigation.shared.destination = nil
+        currentUser = .sampleUser
+        loggedIn = false
     }
     
     func logOut() throws {
+        statementListener?.remove(); statementListener = nil
+        categoryListener?.remove(); categoryListener = nil
+        statementSyncError = nil
+        try captureStore.pauseCapture()
         try AuthenticationManager.shared.signOut()
+        NotificationsManager.shared.removePaymentReminders()
+        PaymentNavigation.shared.showPayments = false
+        BankPurchaseNavigation.shared.destination = nil
+        currentUser = .sampleUser
+        loggedIn = false
+        loadError = nil
+        saveError = nil
     }
 
     func createNewUserData(userID: String, email: String, billingCycle: Date) {
@@ -193,76 +258,153 @@ class FirebaseService: ObservableObject {
         saveUserData(user: currentUser)
     }
     
-    func saveData(){
-        saveUserData(user: currentUser)
-        NotificationsManager.shared.removeAllNotifications()
-        NotificationsManager.shared.scheduleMonthlyNotification(billingDate: currentUser.billingCycle)
+    func saveData(completion: ((Bool) -> Void)? = nil) {
+        guard !isLocalPreview else { completion?(true); return }
+        refreshBankCaptureProfile()
+        saveUserData(user: currentUser, completion: completion)
+        NotificationsManager.shared.schedulePaymentReminders(for: currentUser)
     }
-    
-    
-    func saveUserData(user: ThriftyUser) {
-        
-        let db = Firestore.firestore()
-        let userRef = db.collection("users").document(user.id)
-        
+
+    func saveUserData(user: ThriftyUser, completion: ((Bool) -> Void)? = nil) {
+        guard !isLocalPreview else { completion?(true); return }
+        guard Auth.auth().currentUser?.uid == user.id else {
+            saveError = "Sign in again before saving changes."
+            completion?(false)
+            return
+        }
         do {
-            try userRef.setData(from: user) { error in
-                if let error = error {
-                    print("Error saving user data: \(error.localizedDescription)")
-                } else {
-                    print("User data successfully saved.")
+            var storedUser = user
+            storedUser.categoryAppearances = Dictionary(uniqueKeysWithValues: user.categories.map { ($0, user.categoryAppearance(for: $0)) })
+            storedUser.moneyboardStatements = nil
+            // Desktop-owned fields must not be overwritten by a stale phone snapshot.
+            storedUser.moneyboardRulesJSON = nil
+            storedUser.moneyboardBillIDs = nil
+            try Firestore.firestore().collection("users").document(user.id).setData(from: storedUser, merge: true) { error in
+                Task { @MainActor in
+                    self.saveError = error == nil ? nil : "Changes have not synced. Check your connection and try again."
+                    completion?(error == nil)
                 }
             }
-        } catch let error {
-            print("Error encoding user data: \(error.localizedDescription)")
+        } catch {
+            saveError = "Changes could not be saved. Please try again."
+            completion?(false)
         }
     }
-    
-    
+
+    func refreshBankCaptureProfile() {
+        guard !isLocalPreview else { return }
+        do { try captureStore.configure(for: currentUser); bankCaptureError = nil }
+        catch { bankCaptureError = BankCaptureStore.StoreError.unavailable.localizedDescription }
+    }
+
+    func importCapturedBankPurchases() {
+        guard !isLocalPreview, loggedIn, !isLoading,
+              Auth.auth().currentUser?.uid == currentUser.id else { return }
+        do {
+            let state = try captureStore.snapshot()
+            let entries = state.entries.filter { $0.ownerID == currentUser.id && !$0.imported }
+            guard !entries.isEmpty else { return }
+            currentUser.importBankPurchases(entries)
+            currentUser.ensureCurrentMonth()
+            guard !isImportingBankPurchases else { return }
+            isImportingBankPurchases = true
+            let ownerID = currentUser.id
+            let ids = Set(entries.map(\.id))
+            // Retain the local queue until Firestore confirms the write. Retried UUIDs are idempotent.
+            saveData { success in
+                self.isImportingBankPurchases = false
+                if success {
+                    do {
+                        try self.captureStore.acknowledge(ids, ownerID: ownerID)
+                        NotificationCenter.default.post(name: .bankCaptureStateChanged, object: nil)
+                        self.importCapturedBankPurchases()
+                    }
+                    catch { self.bankCaptureError = BankCaptureStore.StoreError.unavailable.localizedDescription }
+                }
+            }
+        } catch { bankCaptureError = BankCaptureStore.StoreError.unavailable.localizedDescription }
+    }
+
+    private func listenForStatements(userID: String) {
+        statementLoadGeneration += 1
+        statementListener?.remove()
+        categoryListener?.remove()
+        categoryListener = Firestore.firestore().collection("users").document(userID).addSnapshotListener { snapshot, error in
+            Task { @MainActor in
+                guard error == nil, let snapshot = snapshot, !snapshot.metadata.hasPendingWrites,
+                      self.currentUser.id == userID, Auth.auth().currentUser?.uid == userID,
+                      let user = try? snapshot.data(as: ThriftyUser.self) else { return }
+                if self.currentUser.customCategories == user.customCategories,
+                   self.currentUser.removedCategories == user.removedCategories,
+                   self.currentUser.categoryAppearances == user.categoryAppearances,
+                   self.currentUser.moneyboardRulesJSON == user.moneyboardRulesJSON,
+                   self.currentUser.moneyboardBillIDs == user.moneyboardBillIDs,
+                   self.currentUser.budget == user.budget { return }
+                self.currentUser.customCategories = user.customCategories
+                self.currentUser.removedCategories = user.removedCategories
+                self.currentUser.categoryAppearances = user.categoryAppearances
+                for (category, appearance) in user.categoryAppearances ?? [:] {
+                    self.currentUser.setCategoryAppearance(appearance, for: category)
+                }
+                self.currentUser.moneyboardRulesJSON = user.moneyboardRulesJSON
+                self.currentUser.moneyboardBillIDs = user.moneyboardBillIDs
+                self.currentUser.budget = user.budget
+                if let index = self.currentUser.months.firstIndex(where: {
+                    Calendar.current.isDate($0.startDate, equalTo: Date(), toGranularity: .month)
+                }) { self.currentUser.months[index].budget = user.budget }
+                self.refreshBankCaptureProfile()
+            }
+        }
+        statementListener = Firestore.firestore().collection("users").document(userID).collection("statements")
+            .addSnapshotListener { snapshot, error in
+                Task { @MainActor in
+                    guard Auth.auth().currentUser?.uid == userID, self.currentUser.id == userID else { return }
+                    guard error == nil, let snapshot = snapshot else {
+                        self.statementSyncError = "Statement sync is unavailable. Tracked history is still available."
+                        return
+                    }
+                    self.statementLoadGeneration += 1
+                    let generation = self.statementLoadGeneration
+                    do {
+                        let payloads = try snapshot.documents.map { document -> String in
+                            guard let payload = document.data()["payload"] as? String, payload.utf8.count <= 900_000 else {
+                                throw CocoaError(.coderReadCorrupt)
+                            }
+                            return payload
+                        }
+                        self.statementDecodingTask?.cancel()
+                        let decoder = Task.detached(priority: .utility) {
+                            try payloads.map { payload -> MoneyboardStatement in
+                                try Task.checkCancellation()
+                                let statement = try JSONDecoder().decode(MoneyboardStatement.self, from: Data(payload.utf8))
+                                guard statement.isValid else { throw CocoaError(.coderReadCorrupt) }
+                                return statement
+                            }
+                        }
+                        self.statementDecodingTask = decoder
+                        let values = try await decoder.value
+                        guard self.statementLoadGeneration == generation,
+                              Auth.auth().currentUser?.uid == userID, self.currentUser.id == userID else { return }
+                        if self.currentUser.moneyboardStatements != values { self.currentUser.moneyboardStatements = values }
+                        self.statementSyncError = nil
+                    } catch {
+                        guard self.statementLoadGeneration == generation else { return }
+                        self.statementSyncError = "A statement could not be read. Existing history has been kept."
+                    }
+                }
+            }
+    }
+
+    func refreshForActiveScene() {
+        guard loggedIn, !isLocalPreview else { return }
+        if currentUser.ensureCurrentMonth() { saveData() }
+        importCapturedBankPurchases()
+        NotificationsManager.shared.schedulePaymentReminders(for: currentUser)
+    }
+
     func saveMonthToFirestore(userID: String, month: Month) {
         currentUser.months.insert(month, at: 0)
         saveData()
-    }
-    
-    func checkBillingMonth(){
-        print("Checking Billing Cycle")
-        let userID = currentUser.id
-        let oldCycle = currentUser.billingCycle
-        let billingMonth = Calendar.current.component(.month, from: oldCycle)
-        let currentMonth = Calendar.current.component(.month, from: Date())
-        let billingYear = Calendar.current.component(.year, from: oldCycle)
-        let currentYear = Calendar.current.component(.year, from: Date())
-        
-        if billingYear > currentYear || (billingYear == currentYear && billingMonth > currentMonth) {
-            var dateComponents = Calendar.current.dateComponents([.year, .month, .day], from: oldCycle)
-            dateComponents.year = billingYear
-            dateComponents.month = billingMonth
-            
-            if let nextBillingCycle = Calendar.current.date(from: dateComponents) {
-                print("Updating Month")
-                print(oldCycle)
-                updateBillingCycle(userID: userID, newBillingCycle: nextBillingCycle)
-                saveData()
-            }
-        }
-    }
-    
-    
-    func updateBillingCycle(userID: String, newBillingCycle: Date) {
-        let db = Firestore.firestore()
-        let userRef = db.collection("users").document(userID)
-
-        userRef.updateData([
-            "billingCycle": newBillingCycle,
-            "cycleSet": true
-        ]) { error in
-            if let error = error {
-                print("Error updating billing cycle: \(error.localizedDescription)")
-            } else {
-                print("Billing cycle successfully updated.")
-                self.currentUser.billingCycle = newBillingCycle
-            }
-        }
     }
     
     func addCurrentMonth(userID: String) {
@@ -277,22 +419,12 @@ class FirebaseService: ObservableObject {
         var endComponents = calendar.dateComponents([.year, .month], from: currentDate)
         endComponents.day = lastDay
         let endDate = calendar.date(from: endComponents)!
-        let newMonth = Month(budget: 0.0, purchases: [], startDate: startDate, endDate: endDate)
+        let newMonth = Month(budget: currentUser.budget, purchases: [], startDate: startDate, endDate: endDate)
         
         print(userID)
         print("Adding current month")
         saveMonthToFirestore(userID: userID, month: newMonth)
     }
-    
-    func updateBillingCycle()->Void {
-        if(Date() > currentUser.billingCycle){
-            if let nextMonthDate = Calendar.current.date(byAdding: .month, value: 1, to: currentUser.billingCycle) {
-                currentUser.billingCycle = nextMonthDate
-            }
-        }
-        saveData()
-    }
-    
     
     func isSameMonthAndYear(as inputDate: Date) -> Bool {
         let calendar = Calendar.current

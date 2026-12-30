@@ -1,66 +1,56 @@
-//
-//  MonthCard.swift
-//  Thrifty
-//
-//  Created by Jason Li on 9/13/24.
-//
-
 import SwiftUI
 
 struct MonthCard: View {
+    @Environment(\.colorScheme) private var scheme
     @Binding var purchases: [Purchase]
     @Binding var month: Month
-    
-    private var backgroundColor: Color {
-        Month.backgroundColor(for: month)
-    }
-    
+    var showsChevron = true
+    var spendingOverride: Double? = nil
+    var showsBudgetDifference = true
+    var budgetOverride: Double? = nil
+    var headerAccessory: String? = nil
+    var minimumHeight: CGFloat = 0
+    var usesNeutralBackground = false
+
+    private var spent: Double { spendingOverride ?? Month.moneySpent(for: month) }
+    private var limit: Double { budgetOverride ?? month.budget }
+    private var remaining: Double { limit - spent }
+
     var body: some View {
-        HStack {
-            VStack (alignment: .leading){
-                HStack {
-                    Text("\(month.month)" + " " + "\(Month.getyear(for: month.startDate))")
-                        .font(.headline)
-                    .padding()
-                    Spacer()
-                    Text(formattedDate(month.startDate) + " - " + formattedDate(month.endDate))
-                        .font(.caption)
-                        .padding()
-                }
-                Divider()
-                HStack {
-                    Text("Spent: $" + 
-                         Purchase.toString(for: Month.moneySpent(for: month)))
-                        .font(.caption)
-                        .padding()
-                    Spacer()
-                    Text("Budget: $" + Purchase.toString(for: month.budget))
-                        .font(.caption)
-                        .padding()
-                }
-                
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(month.month + " " + Month.getyear(for: month.startDate))
+                    .font(.headline)
+                Spacer()
+                if let headerAccessory {
+                    Text(headerAccessory).font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .hidden().accessibilityHidden(true)
+                } else if showsChevron { Image(systemName: "chevron.right").font(.caption.weight(.semibold)) }
             }
-            Image(systemName: "chevron.right")
-                            .foregroundColor(.black)
-
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Spent").font(.caption)
+                    Text("$" + Purchase.toString(for: spent)).font(.title2.weight(.semibold))
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("Budget").font(.caption)
+                    Text("$" + Purchase.toString(for: limit)).font(.headline)
+                }
+            }
+            if showsBudgetDifference {
+                HStack {
+                    Text("$" + Purchase.toString(for: abs(remaining)) + (remaining < 0 ? " over budget" : " under budget"))
+                        .font(.caption.weight(.semibold))
+                    Spacer()
+                }
+            }
         }
-        .frame(width: 330, height: 75)
-        .padding()
-        .background(backgroundColor)
-        .foregroundColor(Color.black)
-        .cornerRadius(10)
-    }
-                         
-     func formattedDate(_ date: Date) -> String {
-         let dateFormatter = DateFormatter()
-         dateFormatter.dateFormat = "MM/dd"
-         return dateFormatter.string(from: date)
-     }
-}
-
-struct MonthCard_Previews: PreviewProvider {
-    static var previews: some View {
-        MonthCard(purchases: .constant(Purchase.sampleData1), month: .constant(Month.sampleData[0]))
-            .previewLayout(.fixed(width: 500, height: 150))
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: .leading)
+        .foregroundStyle(usesNeutralBackground && scheme == .dark ? Color.white : Color.black)
+        .background(usesNeutralBackground ? Theme.settingsSurface(dark: scheme == .dark) : (spent > limit ? Theme.pred : Theme.pgreen).mainColor, in: RoundedRectangle(cornerRadius: 16))
+        .contentShape(Rectangle())
     }
 }

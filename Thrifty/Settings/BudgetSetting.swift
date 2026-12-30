@@ -15,7 +15,7 @@ struct BudgetSetting: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var firestoreManager: FirebaseService
     
-    @State var tempbudget: Double = 0;
+    @State private var amountText = ""
     
     var body: some View {
         VStack {
@@ -24,26 +24,31 @@ struct BudgetSetting: View {
                 .padding()
             
             
-            BudgetCard(budget: $budget, tempbudget: $tempbudget)
+            BudgetCard(budget: $budget, amountText: $amountText)
                 .frame(maxWidth: 300)
                 .padding()
                 .shadow(radius: 2)
             
             Button(action: {
-                budget = tempbudget
+                guard let amount = Purchase.validAmount(amountText, allowZero: true) else { return }
+                budget = amount
+                if let index = firestoreManager.currentUser.months.firstIndex(where: {
+                    Calendar.current.isDate($0.startDate, equalTo: Date(), toGranularity: .month)
+                }) { firestoreManager.currentUser.months[index].budget = amount }
+                firestoreManager.saveData()
                 dismiss()
             }) {
                 Text("Save")
             }
+            .disabled(Purchase.validAmount(amountText, allowZero: true) == nil)
             .padding()
+            if !amountText.isEmpty && Purchase.validAmount(amountText, allowZero: true) == nil {
+                Text("Enter zero or a positive amount with up to two decimal places.").foregroundColor(.red)
+            }
             
         }
         .onAppear{
-            tempbudget = budget;
-        }
-        .onDisappear{
-            firestoreManager.currentUser.months[0].budget = budget
-            firestoreManager.saveData()
+            amountText = Purchase.toString(for: budget)
         }
         
         

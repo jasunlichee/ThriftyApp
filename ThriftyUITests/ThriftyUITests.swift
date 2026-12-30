@@ -1,41 +1,280 @@
-//
-//  ThriftyUITests.swift
-//  ThriftyUITests
-//
-//  Created by Jason Li on 9/9/24.
-//
-
 import XCTest
 
 final class ThriftyUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
-        continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    private func launchDemo(bankFixture: Bool = false, testAccount: Bool = false, historyFixture: Bool = false, ringFixture: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments = ["--thrifty-demo"]
+        if historyFixture { app.launchArguments.append("--thrifty-history-performance-fixtures") }
+        if ringFixture { app.launchArguments.append("--thrifty-ring-ui-fixtures") }
+        if bankFixture { app.launchArguments.append("--thrifty-bank-ui-fixtures") }
+        if testAccount { app.launchArguments.append("--thrifty-test-account") }
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        XCTAssertTrue(app.staticTexts["Demo · changes stay on this device"].waitForExistence(timeout: 15))
+        return app
     }
 
-    func testLaunchPerformance() throws {
-        if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
-            // This measures how long it takes to launch your application.
-            measure(metrics: [XCTApplicationLaunchMetric()]) {
-                XCUIApplication().launch()
-            }
+    func testCategoryAddRenameAndDelete() {
+        let app = launchDemo()
+        app.tabBars.buttons["Categories"].tap()
+        app.buttons["Add category"].tap()
+        let name = app.textFields["category.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap(); name.typeText("Pets")
+        app.buttons["pawprint"].tap()
+        app.buttons["category.save"].tap()
+        let pets = app.buttons["Pets"]
+        XCTAssertTrue(pets.waitForExistence(timeout: 5))
+        pets.tap()
+        replaceText(in: app.textFields["category.name"], with: "Pet care")
+        app.buttons["category.save"].tap()
+        let renamed = app.buttons["Pet care"]
+        XCTAssertTrue(renamed.waitForExistence(timeout: 5))
+        renamed.swipeLeft()
+        app.buttons["Delete"].tap()
+        app.buttons["Delete category"].tap()
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["Pet care"])
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed)
+        XCTAssertTrue(app.buttons["Uncategorized"].exists)
+    }
+
+    func testInvalidAmountAndFilteredDeletion() {
+        let app = launchDemo()
+        app.buttons["Add purchase"].tap()
+        let name = app.textFields["purchase.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap(); name.typeText("SYNTHETIC LUNCH")
+        let amount = app.textFields["purchase.amount"]
+        amount.tap(); amount.typeText("12.345")
+        let add = app.navigationBars.buttons["Add"]
+        XCTAssertFalse(add.isEnabled)
+        replaceText(in: amount, with: "19.95")
+        XCTAssertFalse(app.textFields["purchase.tags"].exists)
+        let dining = app.buttons["purchase.category.Dining"]
+        for _ in 0..<5 where !dining.isHittable { app.swipeUp() }
+        XCTAssertTrue(dining.isHittable)
+        dining.tap()
+        XCTAssertTrue(add.isEnabled)
+        add.tap()
+        let details = app.buttons["home.purchaseDetails"]
+        for _ in 0..<4 where !details.isHittable { app.swipeUp() }
+        details.tap()
+        let search = app.searchFields.firstMatch
+        if !search.isHittable { app.swipeDown() }
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("LUNCH")
+        let lunch = app.cells.containing(.staticText, identifier: "SYNTHETIC LUNCH").firstMatch
+        XCTAssertTrue(lunch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["SYNTHETIC CAFE"].exists)
+        lunch.swipeLeft()
+        app.buttons["Delete"].tap()
+        replaceText(in: search, with: "")
+        XCTAssertTrue(app.staticTexts["SYNTHETIC CAFE"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["SYNTHETIC LUNCH"].exists)
+    }
+
+    func testSummaryCountOpensUncategorizedAndClearsAfterCategorizing() {
+        let app = launchDemo()
+        XCTAssertFalse(app.buttons["home.uncategorized"].exists)
+        app.buttons["Add purchase"].tap()
+        let name = app.textFields["purchase.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap(); name.typeText("SYNTHETIC UNKNOWN")
+        let amount = app.textFields["purchase.amount"]
+        amount.tap(); amount.typeText("8.25")
+        let uncategorized = app.buttons["purchase.category.Uncategorized"]
+        for _ in 0..<5 where !uncategorized.isHittable { app.swipeUp() }
+        XCTAssertTrue(uncategorized.isHittable)
+        uncategorized.tap()
+        app.navigationBars.buttons["Add"].tap()
+        let count = app.buttons["home.uncategorized"]
+        for _ in 0..<5 where !count.isHittable { app.swipeUp() }
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.label.contains("1 uncategorized"))
+        count.tap()
+        let picker = app.segmentedControls["purchases.status"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(picker.buttons["Uncategorized"].isSelected)
+        XCTAssertFalse(app.staticTexts["SYNTHETIC CAFE"].exists)
+        app.cells.containing(.staticText, identifier: "SYNTHETIC UNKNOWN").firstMatch.tap()
+        let editorLoaded = app.textFields["purchase.name"].waitForExistence(timeout: 5)
+        if !editorLoaded { print("Synthetic purchase navigation hierarchy: \(app.debugDescription)") }
+        XCTAssertTrue(editorLoaded)
+        XCTAssertEqual(app.textFields["purchase.amount"].value as? String, "8.25")
+        let dining = app.buttons["purchase.category.Dining"]
+        for _ in 0..<5 where !dining.isHittable { app.swipeUp() }
+        if !dining.isHittable { print("Synthetic purchase editor hierarchy: \(app.debugDescription)") }
+        XCTAssertTrue(dining.isHittable)
+        dining.tap()
+        let done = app.navigationBars.buttons["Done"]
+        XCTAssertTrue(done.isEnabled)
+        done.tap()
+        let returnedToList = picker.waitForExistence(timeout: 5)
+        if !returnedToList { print("Synthetic purchase save hierarchy: \(app.debugDescription)") }
+        XCTAssertTrue(returnedToList)
+        XCTAssertTrue(picker.buttons["Uncategorized"].isSelected)
+        XCTAssertFalse(app.staticTexts["SYNTHETIC UNKNOWN"].exists)
+        picker.buttons["Categorized"].tap()
+        XCTAssertTrue(app.staticTexts["SYNTHETIC UNKNOWN"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["SYNTHETIC CAFE"].exists)
+        app.navigationBars["Purchases"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["home.purchaseDetails"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["home.uncategorized"].exists)
+    }
+
+    func testBankCaptureToggleAndTemplateForNormalAccount() {
+        let app = launchDemo(bankFixture: true)
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertFalse(app.buttons["settings.notificationTools"].exists)
+        app.buttons["settings.bankPurchases"].tap()
+        let capture = app.switches["bank.capture"]
+        XCTAssertTrue(capture.waitForExistence(timeout: 5))
+        XCTAssertEqual(capture.value as? String, "0")
+        XCTAssertFalse(app.buttons["bank.addShortcut"].exists)
+        XCTAssertFalse(app.buttons["bank.manageApps"].exists)
+        XCTAssertFalse(app.buttons["bank.instructions"].exists)
+        capture.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(capture.value as? String, "1")
+        let add = app.buttons["bank.addShortcut"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["bank.diagnostics.refresh"].exists)
+        add.tap()
+        let openedURL = app.staticTexts["demo.openedSetupURL"]
+        XCTAssertTrue(openedURL.waitForExistence(timeout: 5))
+        XCTAssertEqual(openedURL.label, "https://www.icloud.com/shortcuts/f4da9eecc5c94196bc4794fe60ada495")
+        app.buttons["bank.manageApps"].tap()
+        let managed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "shortcuts://"), object: openedURL)
+        XCTAssertEqual(XCTWaiter.wait(for: [managed], timeout: 5), .completed)
+        capture.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertFalse(app.buttons["bank.addShortcut"].exists)
+        XCTAssertFalse(app.buttons["bank.manageApps"].exists)
+        XCTAssertFalse(app.buttons["bank.instructions"].exists)
+    }
+
+    func testCaptureDiagnosticsAreAvailableForTestAccount() {
+        let app = launchDemo(bankFixture: true, testAccount: true)
+        app.tabBars.buttons["Settings"].tap()
+        let tools = app.buttons["settings.notificationTools"]
+        XCTAssertTrue(tools.waitForExistence(timeout: 5))
+        tools.tap()
+        XCTAssertTrue(app.buttons["bank.diagnostics.refresh"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["notification.parserTests"].exists)
+    }
+
+    func testCardsRecurringPaymentsAndReminderPreference() {
+        let app = launchDemo()
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["settings.payments"].tap()
+        let reminders = app.switches["payments.reminders"]
+        XCTAssertTrue(reminders.waitForExistence(timeout: 5))
+        XCTAssertEqual(reminders.value as? String, "0")
+        app.buttons["payments.addCard"].tap()
+        let cardName = app.textFields["payment.name"]
+        XCTAssertTrue(cardName.waitForExistence(timeout: 5))
+        cardName.tap(); cardName.typeText("SYNTHETIC CARD")
+        app.buttons["payment.bank"].tap()
+        app.buttons["Chase"].tap()
+        let card = app.textFields["payment.card"]
+        card.tap(); card.typeText("0000")
+        let save = app.buttons["payment.save"]
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(app.staticTexts["SYNTHETIC CARD •••• 0000"].waitForExistence(timeout: 5))
+        app.buttons["payments.addRecurring"].tap()
+        let billName = app.textFields["payment.name"]
+        XCTAssertTrue(billName.waitForExistence(timeout: 5))
+        billName.tap(); billName.typeText("SYNTHETIC SUBSCRIPTION")
+        let amount = app.textFields["payment.amount"]
+        amount.tap(); amount.typeText("12.345")
+        XCTAssertFalse(save.isEnabled)
+        replaceText(in: amount, with: "12.34")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        let bill = app.staticTexts["SYNTHETIC SUBSCRIPTION"]
+        XCTAssertTrue(bill.waitForExistence(timeout: 5))
+        reminders.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(reminders.value as? String, "1")
+        XCTAssertTrue(app.staticTexts["At 10 AM the day before each payment."].exists)
+        let row = app.cells.containing(.staticText, identifier: "SYNTHETIC SUBSCRIPTION").firstMatch
+        row.swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertFalse(bill.exists)
+        XCTAssertTrue(app.staticTexts["SYNTHETIC CARD •••• 0000"].exists)
+    }
+
+    func testNightModePersistsAcrossLaunches() {
+        let app = launchDemo()
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Night Mode"].tap()
+        let toggle = app.switches["settings.nightMode"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        if toggle.value as? String == "1" {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        app.terminate(); app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Night Mode"].tap()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "1")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+    }
+
+    func testLargeStatementHistoryOpensAndNavigationRemainsResponsive() {
+        let app = launchDemo(historyFixture: true)
+        app.tabBars.buttons["History"].tap()
+        let month = app.buttons.containing(.staticText, identifier: "October 2026").firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 8))
+        month.tap()
+        XCTAssertTrue(app.navigationBars["October 2026"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["SYNTHETIC STATEMENT"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Bank statements"].exists)
+        app.navigationBars["October 2026"].buttons["Sort"].tap()
+        app.buttons["Price: highest first"].tap()
+        app.navigationBars["October 2026"].buttons["Sort"].tap()
+        app.buttons["Category: A–Z"].tap()
+        app.navigationBars["October 2026"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(month.waitForExistence(timeout: 5))
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["Add purchase"].waitForExistence(timeout: 5))
+    }
+
+    func testReturningToSettingsResetsItsNavigation() {
+        let app = launchDemo()
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Night Mode"].tap()
+        XCTAssertTrue(app.switches["settings.nightMode"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Home"].tap()
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["settings.nightMode"].exists)
+    }
+
+    func testRingReleaseClearsSelection() {
+        let app = launchDemo(ringFixture: true)
+        let ring = app.otherElements["home.spendingRing"]
+        XCTAssertTrue(ring.waitForExistence(timeout: 5))
+        let right = ring.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5))
+        let left = ring.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.5))
+        right.tap()
+        XCTAssertFalse(app.staticTexts["Dining"].exists)
+        right.press(forDuration: 0.3, thenDragTo: left)
+        XCTAssertFalse(app.staticTexts["Travel"].exists)
+        let summary = app.buttons["home.purchaseDetails"]
+        XCTAssertTrue(summary.isHittable)
+        let y = summary.frame.minY
+        app.swipeUp()
+        XCTAssertEqual(summary.frame.minY, y, accuracy: 1)
+    }
+
+    private func replaceText(in field: XCUIElement, with text: String) {
+        field.tap()
+        if let value = field.value as? String, !value.isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count))
+        }
+        if !text.isEmpty { field.typeText(text) }
     }
 }

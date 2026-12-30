@@ -1,0 +1,10 @@
+{
+  "statements": [
+    { "bank": "Chase", "card": "0000", "close": "2026-12-20", "dueDate": "2027-01-15" },
+    { "bank": "Wells Fargo", "card": "1111", "close": "2026-12-22" }
+  ],
+  "fixed": [
+    ["Synthetic rent", 100000, 1],
+    ["Synthetic subscription", 1234, 31]
+  ]
+}

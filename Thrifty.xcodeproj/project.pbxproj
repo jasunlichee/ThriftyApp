@@ -7,6 +7,21 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BA4E000000000000D0070001 /* PaymentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0070002 /* PaymentTests.swift */; };
+		BA4E000000000000D0060001 /* MoneyboardPaymentsImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0060002 /* MoneyboardPaymentsImport.swift */; };
+		BA4E000000000000D0050001 /* Payment.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0050002 /* Payment.swift */; };
+		BA4E000000000000D0040001 /* BankPurchasesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0040002 /* BankPurchasesView.swift */; };
+		BA4E000000000000D0030001 /* CategorySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0030002 /* CategorySettingsView.swift */; };
+		BA4E000000000000D0020001 /* BankPurchaseIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0020002 /* BankPurchaseIntent.swift */; };
+		BA4E000000000000D0010001 /* BankCaptureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0010002 /* BankCaptureStore.swift */; };
+		CA5E000000000000C0010001 /* ChaseNotificationParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5E000000000000C0010002 /* ChaseNotificationParser.swift */; };
+		CA5E000000000000C0020001 /* ChasePOCStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5E000000000000C0020002 /* ChasePOCStore.swift */; };
+		CA5E000000000000C0030001 /* ChaseNotificationIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5E000000000000C0030002 /* ChaseNotificationIntent.swift */; };
+		CA5E000000000000C0040001 /* ChasePOCLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5E000000000000C0040002 /* ChasePOCLaunch.swift */; };
+		CA5E000000000000C0050001 /* ChaseNotificationSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5E000000000000C0050002 /* ChaseNotificationSetupView.swift */; };
+		CA5E000000000000C0060001 /* ChaseNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5E000000000000C0060002 /* ChaseNotificationTests.swift */; };
+		CA5E000000000000C0070001 /* ChaseNotificationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5E000000000000C0070002 /* ChaseNotificationUITests.swift */; };
+
 		081677FA2CA380EB00C158E1 /* ThriftyUser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081677F92CA380EB00C158E1 /* ThriftyUser.swift */; };
 		08328BC22CCC728700676945 /* ProfileVM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08328BC12CCC728700676945 /* ProfileVM.swift */; };
 		085684932C9B6713006209D1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 085684922C9B6713006209D1 /* GoogleSignIn */; };
@@ -55,7 +70,7 @@
 		08925F152CDC28AA00874445 /* TestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F142CDC28AA00874445 /* TestView.swift */; };
 		08925F172CDC2DA100874445 /* SettingsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F162CDC2DA100874445 /* SettingsCard.swift */; };
 		08925F1A2CDC5FDF00874445 /* ProfileSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F192CDC5FDF00874445 /* ProfileSetting.swift */; };
-		08925F1C2CDC7E4100874445 /* CycleSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F1B2CDC7E4100874445 /* CycleSetting.swift */; };
+		08925F1C2CDC7E4100874445 /* PaymentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F1B2CDC7E4100874445 /* PaymentsView.swift */; };
 		08925F202CDCBB0800874445 /* BudgetSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F1F2CDCBB0800874445 /* BudgetSetting.swift */; };
 		08925F222CDD748500874445 /* BudgetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F212CDD748500874445 /* BudgetCard.swift */; };
 		08925F262CDEA91200874445 /* ObservableMonth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08925F252CDEA91200874445 /* ObservableMonth.swift */; };
@@ -86,6 +101,21 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		BA4E000000000000D0070002 /* PaymentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentTests.swift; sourceTree = "<group>"; };
+		BA4E000000000000D0060002 /* MoneyboardPaymentsImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyboardPaymentsImport.swift; sourceTree = "<group>"; };
+		BA4E000000000000D0050002 /* Payment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Payment.swift; sourceTree = "<group>"; };
+		BA4E000000000000D0040002 /* BankPurchasesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankPurchasesView.swift; sourceTree = "<group>"; };
+		BA4E000000000000D0030002 /* CategorySettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategorySettingsView.swift; sourceTree = "<group>"; };
+		BA4E000000000000D0020002 /* BankPurchaseIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankPurchaseIntent.swift; sourceTree = "<group>"; };
+		BA4E000000000000D0010002 /* BankCaptureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankCaptureStore.swift; sourceTree = "<group>"; };
+		CA5E000000000000C0010002 /* ChaseNotificationParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChaseNotificationParser.swift; sourceTree = "<group>"; };
+		CA5E000000000000C0020002 /* ChasePOCStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChasePOCStore.swift; sourceTree = "<group>"; };
+		CA5E000000000000C0030002 /* ChaseNotificationIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChaseNotificationIntent.swift; sourceTree = "<group>"; };
+		CA5E000000000000C0040002 /* ChasePOCLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChasePOCLaunch.swift; sourceTree = "<group>"; };
+		CA5E000000000000C0050002 /* ChaseNotificationSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChaseNotificationSetupView.swift; sourceTree = "<group>"; };
+		CA5E000000000000C0060002 /* ChaseNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChaseNotificationTests.swift; sourceTree = "<group>"; };
+		CA5E000000000000C0070002 /* ChaseNotificationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChaseNotificationUITests.swift; sourceTree = "<group>"; };
+
 		081677F92CA380EB00C158E1 /* ThriftyUser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThriftyUser.swift; sourceTree = "<group>"; };
 		08328BC12CCC728700676945 /* ProfileVM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileVM.swift; sourceTree = "<group>"; };
 		085684A22C9BDDAD006209D1 /* GoogleVM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleVM.swift; sourceTree = "<group>"; };
@@ -132,7 +162,7 @@
 		08925F142CDC28AA00874445 /* TestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestView.swift; sourceTree = "<group>"; };
 		08925F162CDC2DA100874445 /* SettingsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCard.swift; sourceTree = "<group>"; };
 		08925F192CDC5FDF00874445 /* ProfileSetting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSetting.swift; sourceTree = "<group>"; };
-		08925F1B2CDC7E4100874445 /* CycleSetting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CycleSetting.swift; sourceTree = "<group>"; };
+		08925F1B2CDC7E4100874445 /* PaymentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentsView.swift; sourceTree = "<group>"; };
 		08925F1F2CDCBB0800874445 /* BudgetSetting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetSetting.swift; sourceTree = "<group>"; };
 		08925F212CDD748500874445 /* BudgetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetCard.swift; sourceTree = "<group>"; };
 		08925F252CDEA91200874445 /* ObservableMonth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableMonth.swift; sourceTree = "<group>"; };
@@ -176,6 +206,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		CA5E000000000000C0000001 /* ChasePOC */ = {
+			isa = PBXGroup;
+			children = (
+				CA5E000000000000C0010002 /* ChaseNotificationParser.swift */,
+				CA5E000000000000C0020002 /* ChasePOCStore.swift */,
+				CA5E000000000000C0030002 /* ChaseNotificationIntent.swift */,
+				CA5E000000000000C0040002 /* ChasePOCLaunch.swift */,
+				CA5E000000000000C0050002 /* ChaseNotificationSetupView.swift */,
+			);
+			path = ChasePOC;
+			sourceTree = "<group>";
+		};
+
 		085684A42C9BDE9C006209D1 /* Components */ = {
 			isa = PBXGroup;
 			children = (
@@ -210,6 +253,7 @@
 			children = (
 				0876782F2C9E9E5C004E219D /* Thrifty.entitlements */,
 				085684A42C9BDE9C006209D1 /* Components */,
+				CA5E000000000000C0000001 /* ChasePOC */,
 				086762AD2C8FBF78007D5074 /* ThriftyApp.swift */,
 				085684AD2C9CA68F006209D1 /* client.plist */,
 				085684AB2C9CA68A006209D1 /* GoogleService-Info.plist */,
@@ -233,7 +277,9 @@
 		086762BD2C8FBF7A007D5074 /* ThriftyTests */ = {
 			isa = PBXGroup;
 			children = (
+				CA5E000000000000C0060002 /* ChaseNotificationTests.swift */,
 				086762BE2C8FBF7A007D5074 /* ThriftyTests.swift */,
+				BA4E000000000000D0070002 /* PaymentTests.swift */,
 			);
 			path = ThriftyTests;
 			sourceTree = "<group>";
@@ -241,6 +287,7 @@
 		086762C72C8FBF7A007D5074 /* ThriftyUITests */ = {
 			isa = PBXGroup;
 			children = (
+				CA5E000000000000C0070002 /* ChaseNotificationUITests.swift */,
 				086762C82C8FBF7A007D5074 /* ThriftyUITests.swift */,
 				086762CA2C8FBF7A007D5074 /* ThriftyUITestsLaunchTests.swift */,
 			);
@@ -250,6 +297,10 @@
 		086762D92C8FC190007D5074 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				BA4E000000000000D0060002 /* MoneyboardPaymentsImport.swift */,
+				BA4E000000000000D0050002 /* Payment.swift */,
+				BA4E000000000000D0020002 /* BankPurchaseIntent.swift */,
+				BA4E000000000000D0010002 /* BankCaptureStore.swift */,
 				081677F92CA380EB00C158E1 /* ThriftyUser.swift */,
 				086762E32C8FC3EF007D5074 /* Month.swift */,
 				086762DD2C8FC1BF007D5074 /* Purchase.swift */,
@@ -269,6 +320,8 @@
 		086762DA2C8FC19B007D5074 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				BA4E000000000000D0040002 /* BankPurchasesView.swift */,
+				BA4E000000000000D0030002 /* CategorySettingsView.swift */,
 				085684A92C9BE07E006209D1 /* LoginView.swift */,
 				086762D72C8FBFD0007D5074 /* MonthlyView.swift */,
 				085684B12C9E918C006209D1 /* SignUpView.swift */,
@@ -311,7 +364,7 @@
 				08925F192CDC5FDF00874445 /* ProfileSetting.swift */,
 				085A66472CEF3E11000C2256 /* DeleteSheetView.swift */,
 				08D97A152CEC31310024F1DB /* DeleteSheet.swift */,
-				08925F1B2CDC7E4100874445 /* CycleSetting.swift */,
+				08925F1B2CDC7E4100874445 /* PaymentsView.swift */,
 				08925F1F2CDCBB0800874445 /* BudgetSetting.swift */,
 				08AE47E42CE6B65B0088E53D /* NotificationSetting.swift */,
 				085A66492CEF4032000C2256 /* DeleteCard.swift */,
@@ -463,6 +516,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA5E000000000000C0010001 /* ChaseNotificationParser.swift in Sources */,
+				CA5E000000000000C0020001 /* ChasePOCStore.swift in Sources */,
+				CA5E000000000000C0030001 /* ChaseNotificationIntent.swift in Sources */,
+				CA5E000000000000C0040001 /* ChasePOCLaunch.swift in Sources */,
+				CA5E000000000000C0050001 /* ChaseNotificationSetupView.swift in Sources */,
 				086762EE2C8FF4E9007D5074 /* PurchaseEditView.swift in Sources */,
 				086762FA2C903F45007D5074 /* SummaryView.swift in Sources */,
 				086762D82C8FBFD0007D5074 /* MonthlyView.swift in Sources */,
@@ -487,7 +545,7 @@
 				086762E02C8FC314007D5074 /* Theme.swift in Sources */,
 				087678352C9F628A004E219D /* FirebaseService.swift in Sources */,
 				0867630A2C93F0D8007D5074 /* ProfileView.swift in Sources */,
-				08925F1C2CDC7E4100874445 /* CycleSetting.swift in Sources */,
+				08925F1C2CDC7E4100874445 /* PaymentsView.swift in Sources */,
 				086763172C942BFA007D5074 /* HistoryPurchaseView.swift in Sources */,
 				086763082C93F006007D5074 /* HistoryView.swift in Sources */,
 				086762AE2C8FBF78007D5074 /* ThriftyApp.swift in Sources */,
@@ -502,6 +560,12 @@
 				086762F82C903B47007D5074 /* MonthlyHeaderView.swift in Sources */,
 				08AE47E52CE6B65B0088E53D /* NotificationSetting.swift in Sources */,
 				086762DE2C8FC1BF007D5074 /* Purchase.swift in Sources */,
+				BA4E000000000000D0060001 /* MoneyboardPaymentsImport.swift in Sources */,
+				BA4E000000000000D0050001 /* Payment.swift in Sources */,
+				BA4E000000000000D0040001 /* BankPurchasesView.swift in Sources */,
+				BA4E000000000000D0030001 /* CategorySettingsView.swift in Sources */,
+				BA4E000000000000D0020001 /* BankPurchaseIntent.swift in Sources */,
+				BA4E000000000000D0010001 /* BankCaptureStore.swift in Sources */,
 				085684A32C9BDDAD006209D1 /* GoogleVM.swift in Sources */,
 				085684B02C9E8684006209D1 /* AuthManager.swift in Sources */,
 				085A66482CEF3E11000C2256 /* DeleteSheetView.swift in Sources */,
@@ -516,7 +580,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA5E000000000000C0060001 /* ChaseNotificationTests.swift in Sources */,
 				086762BF2C8FBF7A007D5074 /* ThriftyTests.swift in Sources */,
+				BA4E000000000000D0070001 /* PaymentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -524,6 +590,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA5E000000000000C0070001 /* ChaseNotificationUITests.swift in Sources */,
 				086762C92C8FBF7A007D5074 /* ThriftyUITests.swift in Sources */,
 				086762CB2C8FBF7A007D5074 /* ThriftyUITestsLaunchTests.swift in Sources */,
 			);
@@ -816,6 +883,148 @@
 			};
 			name = Release;
 		};
+		CA5E000000000000CF000001 /* ChasePOC */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG THRIFTY_LOCAL_CHASE_POC $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = ChasePOC;
+		};
+		CA5E000000000000CF000002 /* ChasePOC */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG THRIFTY_LOCAL_CHASE_POC $(inherited)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_ASSET_PATHS = "\"Thrifty/Preview Content\"";
+				DEVELOPMENT_TEAM = P3SP5SY954;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Thrifty/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Thrifty Chase Test";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = jasunlichee.Thrifty.ChasePOC;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = ChasePOC;
+		};
+		CA5E000000000000CF000003 /* ChasePOC */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG THRIFTY_LOCAL_CHASE_POC $(inherited)";
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P3SP5SY954;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jasunlichee.ThriftyTests.ChasePOC;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Thrifty.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Thrifty";
+			};
+			name = ChasePOC;
+		};
+		CA5E000000000000CF000004 /* ChasePOC */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG THRIFTY_LOCAL_CHASE_POC $(inherited)";
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P3SP5SY954;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jasunlichee.ThriftyUITests.ChasePOC;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Thrifty;
+			};
+			name = ChasePOC;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -823,6 +1032,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				086762CC2C8FBF7A007D5074 /* Debug */,
+				CA5E000000000000CF000001 /* ChasePOC */,
 				086762CD2C8FBF7A007D5074 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -832,6 +1042,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				086762CF2C8FBF7A007D5074 /* Debug */,
+				CA5E000000000000CF000002 /* ChasePOC */,
 				086762D02C8FBF7A007D5074 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -841,6 +1052,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				086762D22C8FBF7A007D5074 /* Debug */,
+				CA5E000000000000CF000003 /* ChasePOC */,
 				086762D32C8FBF7A007D5074 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -850,6 +1062,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				086762D52C8FBF7A007D5074 /* Debug */,
+				CA5E000000000000CF000004 /* ChasePOC */,
 				086762D62C8FBF7A007D5074 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;

@@ -1,0 +1,250 @@
+{
+  "colors": {
+    "pred": {
+      "hex": "#FF9988",
+      "name": "Coral"
+    },
+    "pblue": {
+      "hex": "#CCE7FD",
+      "name": "Blue"
+    },
+    "pgreen": {
+      "hex": "#CAFCB3",
+      "name": "Green"
+    },
+    "porange": {
+      "hex": "#FBDE9A",
+      "name": "Orange"
+    },
+    "pcream": {
+      "hex": "#FEF6E4",
+      "name": "Cream"
+    },
+    "pyellow": {
+      "hex": "#FDEC96",
+      "name": "Yellow"
+    },
+    "plavender": {
+      "hex": "#D1D1F6",
+      "name": "Lavender"
+    },
+    "seafoam": {
+      "hex": "#CBEAE5",
+      "name": "Seafoam"
+    },
+    "rose": {
+      "hex": "#F5B5C8",
+      "name": "Rose"
+    },
+    "mint": {
+      "hex": "#A8E6CF",
+      "name": "Mint"
+    },
+    "teal": {
+      "hex": "#8ED6C7",
+      "name": "Teal"
+    },
+    "cyan": {
+      "hex": "#9EDFE8",
+      "name": "Cyan"
+    },
+    "sky": {
+      "hex": "#ADCFF2",
+      "name": "Sky"
+    },
+    "indigo": {
+      "hex": "#BBBDF0",
+      "name": "Indigo"
+    },
+    "violet": {
+      "hex": "#D4B5F1",
+      "name": "Violet"
+    },
+    "magenta": {
+      "hex": "#E5A8D5",
+      "name": "Magenta"
+    },
+    "peach": {
+      "hex": "#FFD1B3",
+      "name": "Peach"
+    },
+    "lime": {
+      "hex": "#D4EB9C",
+      "name": "Lime"
+    },
+    "amber": {
+      "hex": "#F6D18B",
+      "name": "Amber"
+    },
+    "slate": {
+      "hex": "#BDC9D5",
+      "name": "Slate"
+    },
+    "sand": {
+      "hex": "#E2D4B5",
+      "name": "Sand"
+    },
+    "cocoa": {
+      "hex": "#CDB3A2",
+      "name": "Cocoa"
+    },
+    "ocean": {
+      "hex": "#82BED2",
+      "name": "Ocean"
+    },
+    "berry": {
+      "hex": "#C28DA8",
+      "name": "Berry"
+    }
+  },
+  "defaults": {
+    "Travel": {
+      "icon": "airplane",
+      "theme": "pblue"
+    },
+    "Dining": {
+      "icon": "fork.knife",
+      "theme": "pcream"
+    },
+    "Transport": {
+      "icon": "fuelpump",
+      "theme": "pred"
+    },
+    "Grocery": {
+      "icon": "cart",
+      "theme": "pgreen"
+    },
+    "Leisure": {
+      "icon": "bag",
+      "theme": "pyellow"
+    },
+    "Monthly": {
+      "icon": "calendar",
+      "theme": "plavender"
+    },
+    "Housing": {
+      "icon": "house",
+      "theme": "sand"
+    },
+    "Utilities": {
+      "icon": "lightbulb",
+      "theme": "amber"
+    },
+    "Taxes": {
+      "icon": "percent",
+      "theme": "slate"
+    },
+    "Payments": {
+      "icon": "building.columns",
+      "theme": "teal"
+    },
+    "Insurance": {
+      "icon": "shield",
+      "theme": "sky"
+    },
+    "Health": {
+      "icon": "cross.case",
+      "theme": "rose"
+    },
+    "Pokémon": {
+      "icon": "sparkles",
+      "theme": "magenta"
+    },
+    "Entertainment": {
+      "icon": "gamecontroller",
+      "theme": "violet"
+    },
+    "Collectibles": {
+      "icon": "star",
+      "theme": "peach"
+    },
+    "Services": {
+      "icon": "desktopcomputer",
+      "theme": "indigo"
+    },
+    "Groceries": {
+      "icon": "cart",
+      "theme": "pgreen"
+    },
+    "Shopping": {
+      "icon": "bag",
+      "theme": "cyan"
+    },
+    "Education": {
+      "icon": "graduationcap",
+      "theme": "pblue"
+    },
+    "Personal care": {
+      "icon": "scissors",
+      "theme": "mint"
+    },
+    "Donations": {
+      "icon": "heart",
+      "theme": "rose"
+    },
+    "Other": {
+      "icon": "shippingbox",
+      "theme": "cocoa"
+    },
+    "Uncategorized": {
+      "icon": "tag",
+      "theme": "slate"
+    },
+    "Credits": {
+      "icon": "arrow.uturn.backward",
+      "theme": "teal"
+    }
+  },
+  "icons": [
+    "tag",
+    "airplane",
+    "fork.knife",
+    "fuelpump",
+    "cart",
+    "bag",
+    "calendar",
+    "pawprint",
+    "house",
+    "heart",
+    "cross.case",
+    "book",
+    "graduationcap",
+    "gift",
+    "gamecontroller",
+    "figure.walk",
+    "dumbbell",
+    "cup.and.saucer",
+    "car",
+    "bus",
+    "tram",
+    "bicycle",
+    "leaf",
+    "wrench.and.screwdriver",
+    "tshirt",
+    "music.note",
+    "camera",
+    "desktopcomputer",
+    "phone",
+    "briefcase",
+    "bolt",
+    "sparkles",
+    "creditcard",
+    "banknote",
+    "shield",
+    "drop",
+    "lightbulb",
+    "building.columns",
+    "percent",
+    "globe",
+    "ticket",
+    "sportscourt",
+    "basket",
+    "shippingbox",
+    "person",
+    "scissors",
+    "hands.sparkles",
+    "heart.circle",
+    "star",
+    "arrow.uturn.backward"
+  ]
+}

@@ -33,6 +33,10 @@ struct LoginView: View {
                 
                 VStack {
                     TextField("Email", text: $viewModel.email)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                     
                     Divider()
                     
@@ -50,6 +54,8 @@ struct LoginView: View {
                         }
                     }){
                         Text("Sign In")
+                            .frame(maxWidth: .infinity, minHeight: 55)
+                            .contentShape(Rectangle())
                     }
                     .font(.title3)
                     .foregroundColor(.white)
@@ -75,7 +81,8 @@ struct LoginView: View {
                             firestoreManager.checkAuthenticationStatus()
                             print("Google sign-in successful")
                         } catch {
-                            print("Error during Google sign-in: \(error.localizedDescription)")
+                            viewModel.errorMessage = error.localizedDescription
+                            viewModel.showError = true
                         }
                     }
                     
@@ -89,6 +96,8 @@ struct LoginView: View {
                         Text("Sign in with Google")
                             .font(.title3)
                     }
+                    .frame(maxWidth: .infinity, minHeight: 55)
+                    .contentShape(Rectangle())
                     
                      
                 }
@@ -125,6 +134,7 @@ struct LoginView: View {
                     .padding(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 0))
                     .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 2)
 
+
                 Text("Don't have an account?")
                     .font(.caption)
                     .padding(EdgeInsets(top: 10, leading: 0, bottom: 5, trailing: 0))
@@ -145,6 +155,9 @@ struct LoginView: View {
             }
         }
         
+        .onOpenURL { url in
+            GIDSignIn.sharedInstance.handle(url)
+        }
         .padding(.horizontal)
         .sheet(isPresented: $isCreatingNewAccount) {
             SignUpView(isPresenting: $isCreatingNewAccount)

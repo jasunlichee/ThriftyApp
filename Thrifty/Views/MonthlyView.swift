@@ -1,51 +1,54 @@
-//
-//  MonthlyView.swift
-//  Thrifty
-//
-//  Created by Jason Li on 9/9/24.
-//
-
 import SwiftUI
-import FirebaseAuth
 
 struct MonthlyView: View {
     @Binding var month: Month
     @State private var isAddingNewPurchase = false
-    @EnvironmentObject var firestoreManager: FirebaseService
-    
-    @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var vm = ProfileVM()
+    @State private var navigationPath = NavigationPath()
+    @EnvironmentObject private var firestoreManager: FirebaseService
+
+    private var billIDs: Set<String> { Set(firestoreManager.currentUser.moneyboardBillIDs ?? []) }
 
     var body: some View {
-        NavigationStack {
-            VStack{
-                Text("\(month.month)")
-                    .font(.largeTitle)
-                MonthlyHeaderView(month: $month, budget: $firestoreManager.currentUser.budget, purchases: $month.purchases)
-                    .padding()
-                Text("Expense Breakdown")
-                
-                RingView(purchases: $month.purchases, month: $month)
-                    .frame(minWidth: 350, maxWidth: 350)
-//                    .background{
-//                        Image("Icon")
-//                                .resizable()
-//                                .frame(width: 100, height: 100)
-//                    }
-                NavigationLink(destination: DetailView(purchases: $month.purchases)) {
-                    SummaryView(purchases: $month.purchases, month: $month, budget: $firestoreManager.currentUser.budget)
-                    
+        NavigationStack(path: $navigationPath) {
+            GeometryReader { geometry in
+                let compact = geometry.size.height < 560
+                let ringSize = max(100, min(350, geometry.size.width - 32, geometry.size.height - (compact ? 280 : 330)))
+                VStack(spacing: compact ? 6 : 10) {
+                    Text(month.month)
+                        .font(compact ? .title2 : .largeTitle)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    MonthlyHeaderView(month: $month, budget: $firestoreManager.currentUser.budget, purchases: $month.purchases, billIDs: billIDs)
+                        .frame(height: 12).padding(.vertical, 6)
+                    Text("Expense Breakdown").font(.subheadline)
+                    RingView(purchases: $month.purchases, month: $month)
+                        .frame(width: ringSize, height: ringSize)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        SummaryView(purchases: $month.purchases, month: $month, budget: $firestoreManager.currentUser.budget, billIDs: billIDs)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .navigationTitle("")
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("home.content")
             }
-            .padding()
+            .navigationDestination(for: PurchaseStatusFilter.self) { status in
+                DetailView(purchases: $month.purchases, month: $month, initialFilter: status, billIDs: billIDs)
+            }
+            .navigationDestination(for: UUID.self) { id in
+                BankPurchaseDestination(purchaseID: id)
+            }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
+                    Button {
                         isAddingNewPurchase = true
-                    }) {
+                    } label: {
                         Image(systemName: "plus")
-                    }
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }.accessibilityLabel("Add purchase")
                 }
             }
         }
@@ -53,17 +56,5 @@ struct MonthlyView: View {
             NewPurchaseSheet(purchases: $month.purchases, isPresenting: $isAddingNewPurchase)
                 .environmentObject(firestoreManager)
         }
-        
-    }
-    
-}
-
-//DetailView(purchases: $purchases)
-
-struct MonthlyView_Previews: PreviewProvider {
-    
-    static var previews: some View {
-        let firePreview = FirebaseService()
-        MonthlyView(month: .constant(Month.sampleData[0])).environmentObject(firePreview)
     }
 }

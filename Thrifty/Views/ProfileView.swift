@@ -19,96 +19,59 @@ struct ProfileView: View {
     @StateObject var vm = ProfileVM()
     @EnvironmentObject var firestoreManager: FirebaseService
     
+    @State private var signOutFailed = false
     var bg: Color = Theme.seafoam.mainColor
     
     var body: some View {
         NavigationStack {
             VStack {
-                Text("Profile Settings")
-                    .font(.largeTitle)
-                    .padding(.bottom, 30)
-                
                 List {
-                    Section(header: Text("Account Settings")){
-                        NavigationLink(destination: ProfileSetting(isLoading: $isLoading)) {
-                            SettingsCard(name: "Profile", bg: bg, icon: "person.circle")
-                        }
-                        .foregroundColor(.black)
-                        .listRowBackground(bg)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 15))
-                        
-                        NavigationLink(destination: CycleSetting(billingCycle: $firestoreManager.currentUser.billingCycle)) {
-                            SettingsCard(name: "Billing Cycle", bg: bg, icon: "calendar.badge.clock")
-                        }
-                        .foregroundColor(.black)
-                        .listRowBackground(bg)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 15))
-                        
-                        NavigationLink(destination: BudgetSetting(budget: $firestoreManager.currentUser.budget)) {
-                            SettingsCard(name: "Budget", bg: bg, icon: "creditcard.and.123")
-                        }
-                        .foregroundColor(.black)
-                        .listRowBackground(bg)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 15))
+                    Section("Account Settings") {
+                        SettingsLink(name: "Profile", icon: "person.circle", destination: ProfileSetting(isLoading: $isLoading))
+                        SettingsLink(name: "Payments", icon: "calendar.badge.clock", destination: PaymentsView())
+                        SettingsLink(name: "Budget", icon: "creditcard.and.123", destination: BudgetSetting(budget: $firestoreManager.currentUser.budget))
                     }
-                    
-                    Section(header: Text("App Settings")){
-                        NavigationLink(destination: NotificationSetting()) {
-                            SettingsCard(name: "Notifications", bg: bg, icon: "bell.badge")
-                        }
-                        .foregroundColor(.black)
-                        .listRowBackground(bg)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 15))
-                        
-                        NavigationLink(destination: TestView()) {
-                            SettingsCard(name: "Night Mode", bg: bg, icon: "moon.stars")
-                        }
-                        .foregroundColor(.black)
-                        .listRowBackground(bg)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 15))
+                    Section("App Settings") {
+                        SettingsLink(name: "Categories", icon: "tag", destination: CategorySettingsView())
+                        BankPurchaseSettingsLinks()
+                        SettingsLink(name: "Notifications", icon: "bell.badge", destination: NotificationSetting())
+                        SettingsLink(name: "Night Mode", icon: "moon.stars", destination: TestView())
+                        SettingsLink(name: "Acknowledgments", icon: "info.circle", destination:
+                            ScrollView { Text(MoneyboardClassifier.license).padding() }.navigationTitle("Acknowledgments"))
                     }
-                        
-                    Section(){
-                        Button(action: {
-                            googleVM.signOut()
-                            Task {
-                                do {
-                                    try vm.logOut()
-                                    
-                                } catch {
-                                    print(error)
-                                }
-                            }
-                            isLoading = true
-                            firestoreManager.loggedIn = false
-                        }){
-                            Text("Sign Out of Your Account")
-                        }
-                        .font(.title3)
-                        .foregroundColor(.white)
-                        .frame(width: 330, height: 40)
-                        .background(Theme.pred.mainColor)
-                        .cornerRadius(10)
-                    }
-                    .listRowBackground(Theme.pred.mainColor)
+
+
                 }
-                .navigationTitle("")
+                .navigationTitle("Profile Settings")
                 .scrollContentBackground(.hidden)
                 .toolbar{
                     ToolbarItem(placement: .topBarTrailing){
-                        Text("")
+                        Button("Sign Out", role: .destructive, action: signOut)
+                            .accessibilityIdentifier("profile.signOut")
                     }
                 }
                 
                 
             }
-            .onAppear{
-                try? vm.loadCurrentUser()
+            .onAppear { try? vm.loadCurrentUser() }
+            .alert("Could not sign out", isPresented: $signOutFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Bank capture could not be paused or the session could not be closed. Please try again.")
             }
         }
         
         
     }
+    private func signOut() {
+        do {
+            try firestoreManager.logOut()
+            googleVM.signOut()
+            loggedIn = false
+            isLoading = true
+        } catch { signOutFailed = true }
+    }
+
 }
 
 struct ProfileView_Previews: PreviewProvider {

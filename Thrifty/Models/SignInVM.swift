@@ -23,12 +23,12 @@ final class SignInViewModel: ObservableObject {
             return false
         }
         do {
-            let returnedUserData = try await AuthenticationManager.shared.createUser(email: email, password: password)
+            let returnedUserData = try await AuthenticationManager.shared.createUser(email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password)
             print("Success")
             print(returnedUserData)
             return true
         } catch {
-            errorMessage = "Invalid email or password."
+            errorMessage = error.localizedDescription
             showError = true
             return false
         }
@@ -41,12 +41,12 @@ final class SignInViewModel: ObservableObject {
             return false
         }
         do {
-            let returnedUserData = try await AuthenticationManager.shared.signInUser(email: email, password: password)
+            let returnedUserData = try await AuthenticationManager.shared.signInUser(email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password)
             print("Success")
             print(returnedUserData)
             return true
         } catch {
-            errorMessage = "Invalid email or password."
+            errorMessage = error.localizedDescription
             showError = true
             return false
         }

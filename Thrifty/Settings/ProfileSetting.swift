@@ -61,6 +61,8 @@ struct ProfileSetting: View {
                 
             } label: {
                 Text("Delete Account")
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .contentShape(Rectangle())
             }
             .padding()
             .font(.title3)

@@ -1,18 +1,12 @@
-//
-//  TestView.swift
-//  Thrifty
-//
-//  Created by Jason Li on 11/6/24.
-//
-
 import SwiftUI
 
 struct TestView: View {
+    @AppStorage("thrifty.nightMode") private var nightMode = false
     var body: some View {
-        Text("In the Future")
+        Form {
+            Toggle("Night Mode", isOn: $nightMode)
+                .accessibilityIdentifier("settings.nightMode")
+        }
+        .navigationTitle("Night Mode")
     }
-}
-
-#Preview {
-    TestView()
 }

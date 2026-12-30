@@ -27,15 +27,17 @@ struct NewPurchaseSheet: View {
                     }
                     ToolbarItem(placement: .confirmationAction){
                         Button("Add"){
-                            newPurchase.cost = amount ?? 0.0
+                            guard let validAmount = amount, newPurchase.isValid(amount: validAmount) else { return }
+                            newPurchase.cost = validAmount
+                            let category = firestoreManager.currentUser.categories.contains(newPurchase.category) ? newPurchase.category : "Uncategorized"
+                            newPurchase.changeCategory(to: category, appearance: firestoreManager.currentUser.categoryAppearance(for: category))
+                            newPurchase.name = newPurchase.name.trimmingCharacters(in: .whitespacesAndNewlines)
                             purchases.append(newPurchase)
                             firestoreManager.saveData()
                             isPresenting = false
                             
                         }
-                        .disabled(newPurchase.name == "" ||
-                                  amount == nil ||
-                                  newPurchase.theme == Theme.porange)
+                        .disabled(!newPurchase.isValid(amount: amount))
                     }
                 }
         }

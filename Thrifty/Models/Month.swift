@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import CryptoKit
 import SwiftUI
 
 
@@ -64,11 +65,16 @@ extension Month {
                 .reduce(0) { $0 + $1.cost }
     }
     
+    static func categories(for month: Month) -> [String] {
+        Array(Set(month.purchases.map(\.category))).sorted()
+    }
+
     static func degrees(for month: Month) -> [String: Double] {
+        let total = moneySpent(for: month)
         var degreeMap: [String: Double] = [:]
 
-        for category in Purchase.categories {
-            degreeMap[category] = (categorySpent(for: category, in: month) * 360.0)/moneySpent(for: month)
+        for category in categories(for: month) {
+            degreeMap[category] = total > 0 && total.isFinite ? (categorySpent(for: category, in: month) / total) * 360.0 : 0
         }
 
         return degreeMap
@@ -79,7 +85,7 @@ extension Month {
         var startingMap: [String: Double] = [:]
 
         var starting: Double = 0.0
-        for category in Purchase.categories {
+        for category in categories(for: month) {
             startingMap[category] = starting
             starting += degreeMap[category] ?? 0.0
         }
@@ -144,4 +150,61 @@ extension Month {
               startDate: convertDate(for: "06/01/2024"),
               endDate: convertDate(for: "06/30/2024"))
     ]
+}
+
+// Shared statement transport: each Firestore statement document contains a JSON payload.
+struct MoneyboardStatement: Codable, Equatable {
+    struct Row: Codable, Equatable {
+        var date: String
+        var name: String
+        var amount: Int
+        var cat: String?
+    }
+    var bank: String
+    var card: String
+    var close: String
+    var rows: [Row]
+
+    var isValid: Bool {
+        !bank.isEmpty && bank.count <= 80 && card.range(of: #"^[0-9]{4}$"#, options: .regularExpression) != nil &&
+        PaymentDates.isoDate(close) != nil && rows.count <= 5000 && rows.allSatisfy {
+            PaymentDates.isoDate($0.date) != nil && !$0.name.isEmpty && $0.name.count <= 300 && (-99_999_999_999...99_999_999_999).contains($0.amount)
+        }
+    }
+}
+
+extension ThriftyUser {
+    /// Statement rows are projected separately, so tracked purchases are never deleted.
+    func statementMonths(now: Date = Date()) -> [Month] {
+        let current = String(PaymentDates.isoString(now).prefix(7))
+        var grouped: [String: [Purchase]] = [:]
+        for statement in moneyboardStatements ?? [] where statement.isValid {
+            for (index, row) in statement.rows.enumerated() {
+                let key = String(row.date.prefix(7))
+                guard key < current, let date = PaymentDates.isoDate(row.date) else { continue }
+                let category = row.amount < 0 ? "Credits" : (row.cat ?? MoneyboardClassifier.category(for: row.name) ?? "Uncategorized")
+                let identity = statement.bank + "|" + statement.card + "|" + statement.close + "|" + String(index) + "|" + row.date + "|" + row.name + "|" + String(row.amount)
+                let digest = Array(SHA256.hash(data: Data(identity.utf8)))
+                let id = UUID(uuid: (digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7], digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]))
+                var purchase = Purchase(id: id, name: row.name, date: date, cost: Double(row.amount) / 100, category: category)
+                purchase.changeCategory(to: category, appearance: categoryAppearance(for: category))
+                grouped[key, default: []].append(purchase)
+            }
+        }
+        return grouped.compactMap { key, purchases in
+            guard let start = PaymentDates.isoDate(key + "-01"), let interval = PaymentDates.calendar.dateInterval(of: .month, for: start) else { return nil }
+            let previous = months.first { PaymentDates.calendar.isDate($0.startDate, equalTo: start, toGranularity: .month) }
+            let stableID = UUID(uuidString: "00000000-0000-0000-0000-" + key.replacingOccurrences(of: "-", with: "").padding(toLength: 12, withPad: "0", startingAt: 0))!
+            return Month(id: stableID, budget: previous?.budget ?? budget, purchases: purchases, startDate: start,
+                         endDate: PaymentDates.calendar.date(byAdding: .day, value: -1, to: interval.end)!)
+        }.sorted { $0.startDate > $1.startDate }
+    }
+}
+
+extension Month {
+    static func spendingOutsideBills(_ purchases: [Purchase], billIDs: Set<String>) -> Double {
+        purchases.reduce(0) { total, item in
+            billIDs.contains(item.id.uuidString) ? total : total + item.cost
+        }
+    }
 }
