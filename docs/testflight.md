@@ -41,3 +41,8 @@ Bank capture requires enabling it in Thrifty and configuring the bank notificati
 ## Multi-bank beta coverage
 
 Use [the bank capture feedback template](beta-feedback.md) to collect bank/app/iOS versions, delivery versus capture outcomes, locked/unlocked behavior, duplicates, and redacted message structures. Shared grammar coverage is not a verified-bank list. Do not ask testers to submit account numbers or full raw notification screenshots.
+
+
+## Xcode Cloud alternative
+
+The existing Default cloud workflow can build main after its Firebase configuration is supplied through a secret workflow variable. Follow [Xcode Cloud setup](xcode-cloud.md). A source push alone does not configure TestFlight distribution or invite beta testers.

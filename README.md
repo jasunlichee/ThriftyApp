@@ -106,6 +106,7 @@ The Firebase client configuration is now excluded from tracking and remains loca
 - [Shared category icons and colors](docs/category-appearances.json)
 - [Local notification proof of concept](docs/chase-notification-poc.md)
 - [TestFlight checklist and suggested beta notes](docs/testflight.md)
+- [Xcode Cloud secret configuration](docs/xcode-cloud.md)
 - [Bank capture beta feedback template](docs/beta-feedback.md)
 
 The merchant classifier includes MIT-licensed derived data; attribution is retained in the source and in-app Acknowledgments.
