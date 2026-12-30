@@ -179,6 +179,7 @@ private struct ThriftyDemoView: View {
     @State private var lastSetupURL = ""
     @State private var preparedBankFixture = false
     private var isBankFixture: Bool { ProcessInfo.processInfo.arguments.contains("--thrifty-bank-ui-fixtures") }
+    private var isReadmeFixture: Bool { ProcessInfo.processInfo.arguments.contains("--thrifty-readme-fixtures") }
 
     private static var demoUser: ThriftyUser {
         let email = ProcessInfo.processInfo.arguments.contains("--thrifty-test-account") ? NotificationTestAccess.email : "demo@example.com"
@@ -197,6 +198,43 @@ private struct ThriftyDemoView: View {
             }
             user.moneyboardStatements = [MoneyboardStatement(bank: "Chase", card: "0000", close: "2026-12-01", rows: rows)]
         }
+        if ProcessInfo.processInfo.arguments.contains("--thrifty-readme-fixtures") {
+            user.addCategory("Shopping", appearance: CategoryAppearance(icon: "bag", theme: .cyan, isCustom: true))
+            user.addCategory("Fitness", appearance: CategoryAppearance(icon: "heart", theme: .ocean, isCustom: true))
+            let calendar = Calendar.current
+            let start = calendar.dateInterval(of: .month, for: Date())!.start
+            let examples: [(String, Double, String)] = [
+                ("Corner Cafe", 18.50, "Dining"), ("City Market", 84.20, "Grocery"),
+                ("Metro Transit", 36, "Travel"), ("Bright Books", 28, "Shopping"),
+                ("Neighborhood Gym", 45, "Fitness"), ("Movie Night", 24, "Leisure"),
+                ("Cloud Storage", 9.99, "Monthly"), ("Weekend Stay", 220, "Travel"),
+                ("Local Bakery", 12.80, "Dining"), ("New merchant", 16.75, "Uncategorized")
+            ]
+            user.months[0].purchases = examples.enumerated().map { index, value in
+                Purchase(name: value.0, date: calendar.date(byAdding: .day, value: -(index / 3), to: Date())!,
+                         cost: value.1, category: value.2)
+            }
+            var rows: [MoneyboardStatement.Row] = []
+            for offset in 1...4 {
+                let month = calendar.date(byAdding: .month, value: -offset, to: start)!
+                for (index, item) in examples.prefix(8).enumerated() {
+                    let day = calendar.date(byAdding: .day, value: 20 - index / 2, to: month)!
+                    let cents = Int((item.1 * (offset.isMultiple(of: 2) ? 2.4 : 1.0) * 100).rounded())
+                    rows.append(.init(date: PaymentDates.isoString(day), name: item.0, amount: cents, cat: item.2))
+                }
+            }
+            user.moneyboardStatements = [MoneyboardStatement(bank: "Example Bank", card: "0000",
+                close: PaymentDates.isoString(start), rows: rows)]
+            let due = PaymentDates.isoString(calendar.date(byAdding: .day, value: 7, to: Date())!)
+            user.payments = [
+                ScheduledPayment(kind: .card, name: "Everyday card", bank: "Example Bank", card: "0000", amountMinor: 28450, dueDate: due),
+                ScheduledPayment(kind: .card, name: "Travel card", bank: "Example Bank", card: "1111", amountMinor: 12500, dueDate: due),
+                ScheduledPayment(kind: .recurring, name: "Music subscription", amountMinor: 1099, dueDate: due),
+                ScheduledPayment(kind: .recurring, name: "Gym membership", amountMinor: 4500, dueDate: due),
+                ScheduledPayment(kind: .recurring, name: "Cloud storage", amountMinor: 299, dueDate: due)
+            ]
+            user.paymentRemindersEnabled = true
+        }
         return user
     }
 
@@ -205,14 +243,19 @@ private struct ThriftyDemoView: View {
             MonthlyView(month: $manager.currentUser.months[0])
                 .id(demoTabGeneration[1, default: 0])
                 .tabItem { Label("Home", systemImage: "house") }.tag(1)
-            NavigationStack { CategorySettingsView() }
-                .id(demoTabGeneration[2, default: 0])
-                .tabItem { Label("Categories", systemImage: "tag") }.tag(2)
+            if !isReadmeFixture {
+                NavigationStack { CategorySettingsView() }
+                    .id(demoTabGeneration[2, default: 0])
+                    .tabItem { Label("Categories", systemImage: "tag") }.tag(2)
+            }
             HistoryView(months: $manager.currentUser.months)
                 .id(demoTabGeneration[3, default: 0])
                 .tabItem { Label("History", systemImage: "clock") }.tag(3)
             NavigationStack {
                 List {
+                    if isReadmeFixture {
+                        SettingsLink(name: "Categories", icon: "tag", destination: CategorySettingsView())
+                    }
                     SettingsLink(name: "Payments", icon: "calendar.badge.clock", destination: PaymentsView())
                         .accessibilityIdentifier("settings.payments")
                     BankPurchaseSettingsLinks()
@@ -236,14 +279,16 @@ private struct ThriftyDemoView: View {
             }
         }
         .safeAreaInset(edge: .top) {
-            VStack(spacing: 2) {
-                Text("Demo · changes stay on this device").font(.caption)
-                if isBankFixture && !lastSetupURL.isEmpty {
-                    Text(lastSetupURL).font(.caption2).accessibilityIdentifier("demo.openedSetupURL")
+            if !isReadmeFixture {
+                VStack(spacing: 2) {
+                    Text("Demo · changes stay on this device").font(.caption)
+                    if isBankFixture && !lastSetupURL.isEmpty {
+                        Text(lastSetupURL).font(.caption2).accessibilityIdentifier("demo.openedSetupURL")
+                    }
                 }
+                .frame(maxWidth: .infinity).padding(6)
+                .background(Theme.pcream.mainColor).foregroundColor(.black)
             }
-            .frame(maxWidth: .infinity).padding(6)
-            .background(Theme.pcream.mainColor).foregroundColor(.black)
         }
     }
 }

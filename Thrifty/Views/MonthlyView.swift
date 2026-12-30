@@ -32,7 +32,6 @@ struct MonthlyView: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityIdentifier("home.content")
             }
             .navigationDestination(for: PurchaseStatusFilter.self) { status in
                 DetailView(purchases: $month.purchases, month: $month, initialFilter: status, billIDs: billIDs)

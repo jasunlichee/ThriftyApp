@@ -13,15 +13,48 @@ Thrifty is a SwiftUI spending tracker for iPhone. Track purchases against a mont
 - **Payments:** separate card due dates, recurring payments, and optional reminders one day before a due date.
 - **Dark mode:** switch appearance from Settings.
 
-## Screenshots
+## See Thrifty in action
 
-The app screenshots use an isolated local demo with synthetic purchases, not a customer's account. Setup examples come from the supplied Shortcuts walkthrough. The demo has an extra Categories tab for testing; regular Thrifty manages categories in Settings.
+These screenshots were captured from the app on an iPhone using an isolated demo account. All merchants, purchases, statements, and payment schedules are synthetic; no customer data appears here.
 
-<p>
-  <img src="docs/screenshots/home-demo.png" alt="Thrifty monthly spending summary with synthetic data" width="230">
-  <img src="docs/screenshots/setup-1.png" alt="Full-screen guide: add the bank notification shortcut" width="230">
-  <img src="docs/screenshots/setup-3.png" alt="Full-screen guide: choose the notification App field" width="230">
-</p>
+### Know where your money goes
+
+| Monthly overview | Purchases by date | Purchases by category |
+| --- | --- | --- |
+| <img src="docs/screenshots/feature-home-light.png" alt="Monthly spending ring and budget summary" width="235"> | <img src="docs/screenshots/feature-purchases-date.png" alt="Colored purchase cards grouped by date" width="235"> | <img src="docs/screenshots/feature-purchases-category.png" alt="Purchases grouped under category headings" width="235"> |
+
+The home screen compares spending with your monthly budget. Hold and drag around the ring to inspect a category, or tap Summary to search, sort, and edit purchases. Date and category headings make longer lists easier to scan.
+
+### Review, organize, and personalize
+
+| Monthly history | A month in detail | Your categories |
+| --- | --- | --- |
+| <img src="docs/screenshots/feature-history.png" alt="Monthly history with green and red budget cards" width="235"> | <img src="docs/screenshots/feature-history-month.png" alt="Historical month's spending, budget, and purchase list" width="235"> | <img src="docs/screenshots/feature-categories.png" alt="Editable categories with consistent colored icon tiles" width="235"> |
+
+Green/red history cards show months under/over budget. When Moneyboard statements are available for a past month, they supply that month's history; otherwise Thrifty uses tracked purchases. Category names, icons, and colors are customizable and shared with Moneyboard through the account integration.
+
+### Make it yours and stay on top of payments
+
+| Choose an icon | Pick a color | Cards and recurring payments |
+| --- | --- | --- |
+| <img src="docs/screenshots/feature-category-icons.png" alt="Category editor and icon selection grid" width="235"> | <img src="docs/screenshots/feature-category-colors.png" alt="Category color picker and 24 preset swatches" width="235"> | <img src="docs/screenshots/feature-payments.png" alt="Card due dates, recurring payments, and reminder toggle" width="235"> |
+
+Choose from 50 icons and 24 preset colors, or use the system color picker's Spectrum/Sliders controls. Recently saved colors make reuse easy. Track each card's payment date alongside recurring subscriptions, with optional reminders one day before payment.
+
+### Capture, categorize, and use it after dark
+
+| Add a purchase | Categorize new spending | Dark mode |
+| --- | --- | --- |
+| <img src="docs/screenshots/feature-new-purchase.png" alt="Manual purchase entry with name, amount, date, and category" width="235"> | <img src="docs/screenshots/feature-uncategorized.png" alt="Uncategorized purchase filter ready for review" width="235"> | <img src="docs/screenshots/feature-home-dark.png" alt="Monthly spending overview in dark mode" width="235"> |
+
+Enter a purchase manually or use bank notification capture (beta). Thrifty suggests a category when it can; purchases it cannot confidently classify stay visible under Uncategorized. Night Mode changes the app's appearance from Settings.
+
+<details>
+<summary>Dark mode purchase list</summary>
+
+<img src="docs/screenshots/feature-purchases-dark.png" alt="Colored purchases and monthly summary in dark mode" width="280">
+
+</details>
 
 ## Set up bank capture
 
@@ -33,11 +66,7 @@ Requires **iOS 27** and purchase alerts enabled in the bank's own app.
 4. Keep notification **Body** connected to **Capture Bank Purchase** from the installed Thrifty app. Enable the automation and approve any requested permissions.
 5. Repeat setup for each bank. After the next supported purchase alert, open Thrifty to sync the capture. Repeated alerts are checked for duplicates.
 
-<p>
-  <img src="docs/screenshots/setup-2.png" alt="Tap Edit in Shortcuts" width="200">
-  <img src="docs/screenshots/setup-4.png" alt="Choose bank apps in Shortcuts" width="200">
-  <img src="docs/screenshots/setup-5.png" alt="Enable the automation; the example shows the off state" width="200">
-</p>
+
 
 The last example intentionally shows **Automation is turned off**; that banner must disappear when setup is complete. Pressing Play without a notification supplies no purchase text.
 

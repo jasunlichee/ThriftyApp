@@ -87,3 +87,9 @@ The setup guide presents full screen with a uniform title/image layout and no ve
 The shared parser now recognizes additional explicit US purchase/charge grammars and common major-bank labels. This is synthetic-tested compatibility, not a claim of verified support for every bank. See the format coverage notes and README.
 
 The repository README now documents features, setup, synthetic screenshots, bank coverage, local Firebase configuration, and TestFlight preparation. The local Firebase plist is excluded from tracking. The owner also authorized rewriting published history to remove its previously committed client configuration; existing downloaded copies cannot be revoked. A credential-pattern scanner and GitHub Actions check guard future commits without printing matched values.
+
+## Feature gallery
+
+The README's main gallery now covers the app itself: the budget ring, date/category purchase grouping, uncategorized review, monthly history and statement detail, category icons/colors, card and recurring payments, manual entry, and dark mode. Screenshots use the isolated Debug preview user with synthetic merchants, four historical statement months, custom categories, and payment schedules. README fixtures use the normal three-tab arrangement without the developer preview banner. No real account data or raw bank notifications are used.
+
+A reusable gallery UI test captures the screens. An unused `home.content` accessibility identifier was removed because it propagated to child controls on the test device and hid their individual identifiers. This changes automation metadata only, not layout or navigation behavior. The setup guide's navigation title is now empty as requested.

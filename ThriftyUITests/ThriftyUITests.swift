@@ -15,6 +15,73 @@ final class ThriftyUITests: XCTestCase {
         return app
     }
 
+    func testCaptureReadmeFeatureGallery() {
+        let app = XCUIApplication()
+        func launch(dark: Bool) {
+            app.launchArguments = ["--thrifty-demo", "--thrifty-readme-fixtures", "-thrifty.nightMode", dark ? "YES" : "NO"]
+            app.launch()
+            let summary = app.descendants(matching: .any)["home.purchaseDetails"].firstMatch
+            if !summary.waitForExistence(timeout: 15) {
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Gallery-launch-debug"; shot.lifetime = .keepAlways; add(shot)
+                print("Synthetic gallery hierarchy: \(app.debugDescription)")
+                XCTFail("Synthetic gallery did not show its summary")
+            }
+        }
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "Feature-" + name; attachment.lifetime = .keepAlways; add(attachment)
+        }
+        launch(dark: false)
+        capture("home-light")
+        app.descendants(matching: .any)["home.purchaseDetails"].firstMatch.tap()
+        XCTAssertTrue(app.segmentedControls["purchases.status"].waitForExistence(timeout: 5))
+        capture("purchases-date")
+        app.buttons["Sort"].tap()
+        app.buttons["Category: A–Z"].tap()
+        capture("purchases-category")
+        app.segmentedControls["purchases.status"].buttons["Uncategorized"].tap()
+        capture("uncategorized")
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.navigationBars["Purchase History"].waitForExistence(timeout: 10))
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "MMMM yyyy"
+        let previousMonth = formatter.string(from: Calendar.current.date(byAdding: .month, value: -1, to: Date())!)
+        let month = app.buttons.containing(.staticText, identifier: previousMonth).firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 10))
+        capture("history")
+        month.tap()
+        XCTAssertTrue(app.navigationBars[previousMonth].waitForExistence(timeout: 5))
+        capture("history-month")
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Categories"].tap()
+        XCTAssertTrue(app.buttons["Add category"].waitForExistence(timeout: 5))
+        capture("categories")
+        app.buttons["Dining"].tap()
+        XCTAssertTrue(app.textFields["category.name"].waitForExistence(timeout: 5))
+        capture("category-icons")
+        let color = app.buttons["category.color"]
+        for _ in 0..<6 where !color.isHittable { app.swipeUp() }
+        XCTAssertTrue(color.isHittable)
+        app.swipeUp()
+        capture("category-colors")
+        app.tabBars.buttons["Home"].tap()
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["settings.payments"].tap()
+        XCTAssertTrue(app.switches["payments.reminders"].waitForExistence(timeout: 5))
+        capture("payments")
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["Add purchase"].tap()
+        XCTAssertTrue(app.textFields["purchase.name"].waitForExistence(timeout: 5))
+        capture("new-purchase")
+        launch(dark: true)
+        capture("home-dark")
+        app.descendants(matching: .any)["home.purchaseDetails"].firstMatch.tap()
+        XCTAssertTrue(app.segmentedControls["purchases.status"].waitForExistence(timeout: 5))
+        capture("purchases-dark")
+    }
+
     func testCategoryAddRenameAndDelete() {
         let app = launchDemo()
         app.tabBars.buttons["Categories"].tap()
