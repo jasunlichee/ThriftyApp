@@ -152,6 +152,46 @@ final class ThriftyUITests: XCTestCase {
         XCTAssertFalse(app.buttons["bank.instructions"].exists)
     }
 
+    func testBankSetupGuideFitsScreenAndHidesTabBar() {
+        let app = launchDemo(bankFixture: true)
+        let home = XCTAttachment(screenshot: app.screenshot())
+        home.name = "README-home-synthetic"; home.lifetime = .keepAlways; add(home)
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["settings.bankPurchases"].tap()
+        let capture = app.switches["bank.capture"]
+        XCTAssertTrue(capture.waitForExistence(timeout: 5))
+        if capture.value as? String != "1" {
+            capture.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        app.buttons["bank.instructions"].tap()
+        for index in 0..<5 {
+            let image = app.images["bank.setup.image.\(index)"]
+            XCTAssertTrue(image.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.tabBars.firstMatch.exists)
+            XCTAssertTrue(app.buttons["Close"].exists)
+            XCTAssertFalse(app.buttons["Next"].exists)
+            XCTAssertFalse(app.buttons["Back"].exists)
+            XCTAssertEqual(app.buttons["Add Shortcut"].exists, index == 0)
+            // The image's source is translated to crop the status bar; verify the
+            // visible page remains stationary during a vertical gesture.
+            XCTAssertLessThanOrEqual(image.frame.width, app.frame.width)
+            let before = image.frame
+            image.swipeUp()
+            XCTAssertEqual(image.frame.minY, before.minY, accuracy: 2)
+            XCTAssertEqual(image.frame.height, before.height, accuracy: 2)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "README-setup-\(index + 1)"; shot.lifetime = .keepAlways; add(shot)
+            if index < 4 {
+                image.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+                    .press(forDuration: 0.05, thenDragTo: image.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)))
+            } else {
+                app.buttons["Close"].tap()
+            }
+        }
+        XCTAssertTrue(app.switches["bank.capture"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.firstMatch.exists)
+    }
+
     func testCaptureDiagnosticsAreAvailableForTestAccount() {
         let app = launchDemo(bankFixture: true, testAccount: true)
         app.tabBars.buttons["Settings"].tap()

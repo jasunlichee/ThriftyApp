@@ -1,6 +1,6 @@
 import Foundation
 
-/// A deliberately narrow parser for a local proof of concept, not a bank ledger.
+/// Conservative US purchase-alert parsing shared by capture and the isolated test inbox.
 /// Input text is transient. Never log, persist, or return it in an error.
 enum ChaseNotificationParser {
     struct Candidate: Equatable {
@@ -26,7 +26,7 @@ enum ChaseNotificationParser {
             case .declined: return "Declined or reversed purchase ignored. Nothing saved."
             case .refund: return "Refund or credit ignored. No spending entry created."
             case .nonPurchase: return "Payment, transfer, balance, statement, or informational alert ignored. Nothing saved."
-            case .unsupportedCurrency: return "Only explicit USD purchase alerts are supported. Nothing saved."
+            case .unsupportedCurrency: return "Only US-dollar purchase alerts are supported. Nothing saved."
             case .ambiguousAmount: return "Missing, malformed, or multiple amounts. Nothing saved."
             case .unsupportedFormat: return "Unrecognized purchase format. Nothing saved; review in your bank app."
             }
@@ -54,7 +54,7 @@ enum ChaseNotificationParser {
         if contains(#"\b(security|verify|verification|passcode|otp|fraud|suspicious|password|login|unrecognized)\b|one[- ]time|sign[- ]in|did you|was this you|\bcode\b"#, in: context) {
             return .ignored(.security)
         }
-        if contains(#"\b(declined|denied|reversed|cancelled|canceled|voided|unsuccessful)\b|not approved|could not|wasn't approved"#, in: context) {
+        if contains(#"\b(declined|denied|reversed|cancelled|canceled|voided|unsuccessful)\b|not approved|not authorized|not authorised|not completed|could not|wasn't approved|\b(attempt|attempted|dispute|disputed)\b"#, in: context) {
             return .ignored(.declined)
         }
         if contains(#"\b(refund|refunded|credited|cashback)\b|credit (of|for|posted)|cash back"#, in: context) {
@@ -65,7 +65,7 @@ enum ChaseNotificationParser {
             return .ignored(.nonPurchase)
         }
         guard !text.isEmpty else { return .needsReview(.invalidInput) }
-        if contains(#"\b(EUR|GBP|CAD|AUD|NZD|HKD|SGD|JPY|CNY|MXN|CHF|INR)\b|[€£¥]|CA\$|AU\$"#, in: context) {
+        if contains(#"\b(EUR|GBP|CAD|AUD|NZD|HKD|SGD|JPY|CNY|MXN|CHF|INR|KRW|BRL|ZAR|SEK|NOK|DKK|PLN|TRY|THB|TWD|AED|ILS)\b|[€£¥]|CA\$|AU\$"#, in: context) {
             return .needsReview(.unsupportedCurrency)
         }
 
@@ -103,18 +103,31 @@ enum ChaseNotificationParser {
 
         // Preserve the original narrow synthetic/manual formats. Unknown multi-amount text
         // still fails closed; the Wells threshold rule above is the only explicit exception.
-        guard !text.contains("…"), !text.contains("...") else { return .needsReview(.unsupportedFormat) }
         guard markers == 1, let amountText = captures(money, in: text)?.first,
               let minor = validPurchaseAmount(amountText) else { return .needsReview(.ambiguousAmount) }
-        let prefix = #"^(?:Chase(?: alert)?:? )?"#
-        let suffix = #"(?: (?:with|using|on) your (?:credit |debit )?card(?: ending in [0-9]{4})?)?\.?$"#
+        // Bank labels are optional because Shortcuts usually passes Body alone. Labels
+        // select no trusted identity: the user chooses the notification-source apps.
+        // These shared grammars are synthetic-tested, not verified bank-specific formats.
+        let banks = #"Chase|Wells Fargo|Citi(?:bank| Mobile)?|Bank of America|BofA|Capital One|American Express|Amex|Discover|U\.S\. Bank|US Bank|PNC(?: Bank)?|Truist|TD Bank|USAA|Navy Federal|Regions(?: Bank)?|Citizens(?: Bank)?|Fifth Third(?: Bank)?|Huntington(?: Bank)?|Santander|Ally(?: Bank)?|SoFi|BMO|HSBC|Synchrony|Barclays"#
+        let prefix = #"^(?:(?:"# + banks + #")(?: alert)?:? )?"#
+        // Strip only an exact card boundary, never save card suffixes as a merchant.
+        let card = #"(?:your )?(?:credit |debit )?card(?: (?:ending in|ending|ending with) [0-9]{4}| (?:\*{4}|x{4}|\.{3}|…)[0-9]{4})?"#
+        let suffix = #"(?: (?:with|using|on) "# + card + #")?\.?$"#
         let patterns = [
-            prefix + #"(?:You made a |A )?"# + money + #" purchase at (.+?)"# + suffix,
-            prefix + #"A purchase of "# + money + #" at (.+?)(?: was made)?"# + suffix
+            prefix + #"(?:You made a |A |Your )?"# + money + #" purchase (?:at|from) (.+?)"# + suffix,
+            prefix + #"(?:You made a purchase of |A purchase (?:of|for) |Purchase (?:of|for) )"# + money + #" (?:at|from) (.+?)(?: was made| was approved)?"# + suffix,
+            prefix + #"(?:You spent |You were charged )"# + money + #" at (.+?)"# + suffix,
+            prefix + #"(?:A charge of |A purchase of )"# + money + #" at (.+?) was approved"# + suffix,
+            prefix + #"(?:A purchase of |A purchase for )"# + money + #" was made at (.+?)"# + suffix
         ]
         for pattern in patterns {
             guard let values = captures(pattern, in: text), values.count == 2 else { continue }
             guard let merchant = safeMerchant(values[1]) else { return .needsReview(.unsupportedFormat) }
+            return .purchase(Candidate(merchant: merchant, amountMinor: minor))
+        }
+        let cardFirst = prefix + #"(?:Your |Your credit |Your debit )card (?:ending in |ending |ending with |\*{4}|x{4}|\.{3}|…)[0-9]{4} was used for (?:a purchase of |a |)"# + money + #"(?: purchase)? at (.+?)\.?$"#
+        if let values = captures(cardFirst, in: text), values.count == 2,
+           let merchant = safeMerchant(values[1]) {
             return .purchase(Candidate(merchant: merchant, amountMinor: minor))
         }
         return .needsReview(.unsupportedFormat)

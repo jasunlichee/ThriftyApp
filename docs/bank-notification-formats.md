@@ -71,3 +71,18 @@ For each bank, card type, app version, and language:
 - Check currency and amount formats, card-not-present versus in-person purchases, merchant suffixes, notification truncation, and delayed authorization/posted events.
 
 Current status: tested parser support for one user-observed Chase shape and one Wells Fargo purchase/threshold shape; historical Citi push evidence remains unverified. Per-alert delivery and fully unattended locked operation still need observation on the user's device. The app shows the latest 20 generic received-call statuses, including rejected/ignored alerts, separately from parsed purchase entries. No complete multi-bank or real-ledger import is claimed.
+
+## Expanded shared rules — December 30, 2026
+
+The capture and local-test apps now share conservative, anchored purchase/charge grammars for amount-first messages, “you spent/you were charged” messages, approved charges, and card-first purchase messages. Optional bank prefixes cover Chase, Wells Fargo, Citi/Citibank, Bank of America/BofA, Capital One, American Express/Amex, Discover, U.S. Bank, PNC, Truist, TD Bank, USAA, Navy Federal, Regions, Citizens, Fifth Third, Huntington, Santander, Ally, SoFi, BMO, HSBC, Synchrony, and Barclays. Body-only input still works; a bank label is neither required nor authenticated.
+
+These additions are **synthetic grammar coverage**, not collected bank-specific push templates. Matching labels do not prove compatibility with every real alert. The targeted observed Chase and Wells Fargo rules still run first; Wells Fargo's known threshold sentence remains the only accepted multiple-dollar-amount exception. All other rules require exactly one valid positive amount, a safe merchant, and an exact optional card suffix. Card suffixes are discarded. Negative/security context in title or subtitle wins over positive purchase wording. Disputed/attempted/not-authorized events are now rejected as well.
+
+Regression verification: 105 assertions across 13 pure-parser fixture groups passed on macOS, including all pre-existing pure-parser cases, 28 label variants, ten positive grammar examples, and negative/ambiguous/privacy examples. These checks do not test notification delivery. Other receipt/store/intent tests were not rerun in this pass.
+
+Primary-source research confirms alert availability, not literal push grammar:
+
+- [Bank of America account alerts](https://info.bankofamerica.com/en/digital-banking/alerts)
+- [Capital One instant purchase notifications](https://www.capitalone.com/learn-grow/privacy-security/capital-one-credit-card-security-features/)
+- [U.S. Bank account notifications](https://www.usbank.com/online-mobile-banking/account-alerts.html)
+- [PNC account and card alerts](https://www.pnc.com/en/personal-banking/banking/online-and-mobile-banking/alerts.html)

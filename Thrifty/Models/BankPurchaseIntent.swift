@@ -4,7 +4,7 @@ import SwiftUI
 
 struct CaptureBankPurchaseIntent: AppIntent {
     static var title: LocalizedStringResource = "Capture Bank Purchase"
-    static var description = IntentDescription("Capture supported Chase or Wells Fargo purchase text in Thrifty. Purchases enter spending when Thrifty next opens. Enable Bank purchases while signed in first. No raw notification text is retained.")
+    static var description = IntentDescription("Capture supported US bank purchase text in Thrifty. Purchases enter spending when Thrifty next opens. Enable Bank purchases while signed in first. No raw notification text is retained.")
     static var openAppWhenRun = false
     static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     @available(iOS 26.0, *) static var supportedModes: IntentModes { .background }

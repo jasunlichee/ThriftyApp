@@ -110,6 +110,63 @@ final class ChaseNotificationTests: XCTestCase {
         XCTAssertEqual(ChaseNotificationParser.parse("Your latest insights are available."), .ignored(.nonPurchase))
     }
 
+    func testMajorUSBankLabelsAcceptClearSharedPurchaseGrammar() {
+        // Synthetic compatibility fixtures; these are not claimed real bank templates.
+        let labels = ["Chase", "Wells Fargo", "Citi", "Citibank", "Bank of America", "BofA",
+                      "Capital One", "American Express", "Amex", "Discover", "U.S. Bank", "US Bank",
+                      "PNC", "Truist", "TD Bank", "USAA", "Navy Federal", "Regions", "Citizens",
+                      "Fifth Third", "Huntington", "Santander", "Ally", "SoFi", "BMO", "HSBC", "Synchrony", "Barclays"]
+        for bank in labels {
+            XCTAssertEqual(ChaseNotificationParser.parse("\(bank): You made a $23.45 purchase at SYNTHETIC MARKET."),
+                           .purchase(.init(merchant: "SYNTHETIC MARKET", amountMinor: 2345)), bank)
+            XCTAssertEqual(ChaseNotificationParser.parse("You spent $23.45 at SYNTHETIC MARKET.", title: bank),
+                           .purchase(.init(merchant: "SYNTHETIC MARKET", amountMinor: 2345)), bank)
+        }
+    }
+
+    func testSharedPurchaseGrammarsDiscardCardSuffixes() {
+        let bodies = [
+            "Capital One: You spent $23.45 at SYNTHETIC MARKET.",
+            "American Express: You were charged $23.45 at SYNTHETIC MARKET.",
+            "Bank of America: A charge of $23.45 at SYNTHETIC MARKET was approved.",
+            "Citi: Your $23.45 purchase at SYNTHETIC MARKET on your credit card ending in 4321.",
+            "Discover: A purchase for $23.45 was made at SYNTHETIC MARKET.",
+            "U.S. Bank: Your debit card ending in 4321 was used for a $23.45 purchase at SYNTHETIC MARKET.",
+            "PNC: You made a purchase of $23.45 at SYNTHETIC MARKET with card ****4321.",
+            "Truist: A purchase of $23.45 at SYNTHETIC MARKET was approved using your card …4321.",
+            "TD Bank: A $23.45 purchase from SYNTHETIC MARKET.",
+            "USAA: Purchase of $23.45 at SYNTHETIC MARKET."
+        ]
+        for body in bodies {
+            XCTAssertEqual(ChaseNotificationParser.parse(body),
+                           .purchase(.init(merchant: "SYNTHETIC MARKET", amountMinor: 2345)), body)
+        }
+    }
+
+    func testSharedBankRulesDoNotTurnOtherActivityIntoSpending() {
+        let examples = [
+            "Capital One: You spent $23.45 at SYNTHETIC MARKET. Available balance $100.00.",
+            "Citi: Your $23.45 purchase at SYNTHETIC MARKET was not authorized.",
+            "American Express: A charge of $23.45 at SYNTHETIC MARKET was approved. Verify this activity.",
+            "Discover: You were charged $23.45 at SYNTHETIC MARKET. Refund pending.",
+            "PNC: Your payment of $23.45 was approved.",
+            "Bank of America: A purchase of $23.45 at SYNTHETIC MARKET was disputed.",
+            "TD Bank: Attempted purchase of $23.45 at SYNTHETIC MARKET.",
+            "USAA: You spent CAD $23.45 at SYNTHETIC MARKET.",
+            "Truist: You spent $23.45 at SYNTHETIC MARKET on account 12345678.",
+            "Capital One: You spent $23.45 at SYNTHETIC…",
+            "Citi: You spent $23.45 at SYNTHETIC MARKET. Also $10.00.",
+            "Ally: Special offer: spend $23.45 at SYNTHETIC MARKET.",
+            "BMO: You spent $23.45 at SYNTHETIC MARKET to earn cash back.",
+            "SoFi: You spent $0.00 at SYNTHETIC MARKET."
+        ]
+        for body in examples {
+            if case .purchase = ChaseNotificationParser.parse(body) { XCTFail("Non-purchase accepted: \(body)") }
+        }
+        XCTAssertEqual(ChaseNotificationParser.parse("You spent $23.45 at SYNTHETIC MARKET.", title: "Declined"), .ignored(.declined))
+        XCTAssertEqual(ChaseNotificationParser.parse("You spent $23.45 at SYNTHETIC MARKET.", subtitle: "Security alert"), .ignored(.security))
+    }
+
     func testExistingIntentBodyBindingAndOptionalContext() throws {
         let store = try makeStore()
         try store.setCaptureEnabled(true)
