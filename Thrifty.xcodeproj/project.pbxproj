@@ -81,6 +81,14 @@
 		08AE47E72CE9C61E0088E53D /* NotificationsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AE47E62CE9C61E0088E53D /* NotificationsCard.swift */; };
 		08C13CB52CD2BB3C00663FCD /* SignInVM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08C13CB42CD2BB3C00663FCD /* SignInVM.swift */; };
 		08D97A162CEC31310024F1DB /* DeleteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D97A152CEC31310024F1DB /* DeleteSheet.swift */; };
+		B0D600000000000000000064 /* WidgetBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0D600000000000000000003 /* WidgetBudget.swift */; };
+		B0D600000000000000000065 /* WidgetBudgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0D600000000000000000004 /* WidgetBudgetViews.swift */; };
+		B0D600000000000000000066 /* WidgetBudgetPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0D600000000000000000005 /* WidgetBudgetPublisher.swift */; };
+		B0D600000000000000000067 /* WidgetBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0D600000000000000000003 /* WidgetBudget.swift */; };
+		B0D600000000000000000068 /* WidgetBudgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0D600000000000000000004 /* WidgetBudgetViews.swift */; };
+		B0D600000000000000000069 /* ThriftyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0D600000000000000000007 /* ThriftyWidgets.swift */; };
+		B0D60000000000000000006A /* WidgetBudgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0D600000000000000000006 /* WidgetBudgetTests.swift */; };
+		B0D60000000000000000006B /* ThriftyWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B0D60000000000000000000A /* ThriftyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,7 +106,19 @@
 			remoteGlobalIDString = 086762A92C8FBF78007D5074;
 			remoteInfo = Thrifty;
 		};
+		B0D600000000000000000015 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 086762A22C8FBF78007D5074; proxyType = 1; remoteGlobalIDString = B0D60000000000000000000B; remoteInfo = ThriftyWidgets; };
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+        B0D600000000000000000013 /* Embed App Extensions */ = {
+            isa = PBXCopyFilesBuildPhase;
+            buildActionMask = 2147483647;
+            dstPath = ""; dstSubfolderSpec = 13;
+            files = (B0D60000000000000000006B /* ThriftyWidgets.appex in Embed App Extensions */, );
+            name = "Embed App Extensions";
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		BA4E000000000000D0070002 /* PaymentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentTests.swift; sourceTree = "<group>"; };
@@ -173,6 +193,14 @@
 		08AE47E62CE9C61E0088E53D /* NotificationsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsCard.swift; sourceTree = "<group>"; };
 		08C13CB42CD2BB3C00663FCD /* SignInVM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInVM.swift; sourceTree = "<group>"; };
 		08D97A152CEC31310024F1DB /* DeleteSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteSheet.swift; sourceTree = "<group>"; };
+		B0D600000000000000000003 /* WidgetBudget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBudget.swift; sourceTree = "<group>"; };
+		B0D600000000000000000004 /* WidgetBudgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBudgetViews.swift; sourceTree = "<group>"; };
+		B0D600000000000000000005 /* WidgetBudgetPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBudgetPublisher.swift; sourceTree = "<group>"; };
+		B0D600000000000000000006 /* WidgetBudgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBudgetTests.swift; sourceTree = "<group>"; };
+		B0D600000000000000000007 /* ThriftyWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThriftyWidgets.swift; sourceTree = "<group>"; };
+		B0D600000000000000000008 /* ThriftyWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ThriftyWidgets.entitlements; sourceTree = "<group>"; };
+		B0D600000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B0D60000000000000000000A /* ThriftyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ThriftyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -203,6 +231,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B0D60000000000000000000D /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -231,6 +260,8 @@
 			isa = PBXGroup;
 			children = (
 				086762AC2C8FBF78007D5074 /* Thrifty */,
+				B0D600000000000000000001 /* Shared */,
+				B0D600000000000000000002 /* ThriftyWidgets */,
 				086762BD2C8FBF7A007D5074 /* ThriftyTests */,
 				086762C72C8FBF7A007D5074 /* ThriftyUITests */,
 				086762AB2C8FBF78007D5074 /* Products */,
@@ -242,6 +273,7 @@
 			isa = PBXGroup;
 			children = (
 				086762AA2C8FBF78007D5074 /* Thrifty.app */,
+				B0D60000000000000000000A /* ThriftyWidgets.appex */,
 				086762BA2C8FBF7A007D5074 /* ThriftyTests.xctest */,
 				086762C42C8FBF7A007D5074 /* ThriftyUITests.xctest */,
 			);
@@ -280,6 +312,7 @@
 				CA5E000000000000C0060002 /* ChaseNotificationTests.swift */,
 				086762BE2C8FBF7A007D5074 /* ThriftyTests.swift */,
 				BA4E000000000000D0070002 /* PaymentTests.swift */,
+				B0D600000000000000000006 /* WidgetBudgetTests.swift */,
 			);
 			path = ThriftyTests;
 			sourceTree = "<group>";
@@ -301,6 +334,7 @@
 				BA4E000000000000D0050002 /* Payment.swift */,
 				BA4E000000000000D0020002 /* BankPurchaseIntent.swift */,
 				BA4E000000000000D0010002 /* BankCaptureStore.swift */,
+				B0D600000000000000000005 /* WidgetBudgetPublisher.swift */,
 				081677F92CA380EB00C158E1 /* ThriftyUser.swift */,
 				086762E32C8FC3EF007D5074 /* Month.swift */,
 				086762DD2C8FC1BF007D5074 /* Purchase.swift */,
@@ -372,6 +406,16 @@
 			path = Settings;
 			sourceTree = "<group>";
 		};
+		B0D600000000000000000001 /* Shared */ = {
+            isa = PBXGroup;
+            children = (B0D600000000000000000003 /* WidgetBudget.swift */, B0D600000000000000000004 /* WidgetBudgetViews.swift */, );
+            path = Shared; sourceTree = "<group>";
+        };
+        B0D600000000000000000002 /* ThriftyWidgets */ = {
+            isa = PBXGroup;
+            children = (B0D600000000000000000007 /* ThriftyWidgets.swift */, B0D600000000000000000008 /* ThriftyWidgets.entitlements */, B0D600000000000000000009 /* Info.plist */, );
+            path = ThriftyWidgets; sourceTree = "<group>";
+        };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -382,10 +426,12 @@
 				086762A62C8FBF78007D5074 /* Sources */,
 				086762A72C8FBF78007D5074 /* Frameworks */,
 				086762A82C8FBF78007D5074 /* Resources */,
+				B0D600000000000000000013 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B0D600000000000000000014 /* PBXTargetDependency */,
 			);
 			name = Thrifty;
 			packageProductDependencies = (
@@ -436,6 +482,15 @@
 			productReference = 086762C42C8FBF7A007D5074 /* ThriftyUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		B0D60000000000000000000B /* ThriftyWidgets */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = B0D60000000000000000000F;
+            buildPhases = (B0D60000000000000000000C, B0D60000000000000000000D, B0D60000000000000000000E, );
+            buildRules = (); dependencies = ();
+            name = ThriftyWidgets; productName = ThriftyWidgets;
+            productReference = B0D60000000000000000000A;
+            productType = "com.apple.product-type.app-extension";
+        };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -446,8 +501,10 @@
 				LastSwiftUpdateCheck = 1540;
 				LastUpgradeCheck = 1540;
 				TargetAttributes = {
+					B0D60000000000000000000B = {CreatedOnToolsVersion = 27.2; SystemCapabilities = {com.apple.ApplicationGroups.iOS = {enabled = 1; }; }; };
 					086762A92C8FBF78007D5074 = {
 						CreatedOnToolsVersion = 15.4;
+						SystemCapabilities = {com.apple.ApplicationGroups.iOS = {enabled = 1; }; };
 					};
 					086762B92C8FBF7A007D5074 = {
 						CreatedOnToolsVersion = 15.4;
@@ -477,6 +534,7 @@
 			projectRoot = "";
 			targets = (
 				086762A92C8FBF78007D5074 /* Thrifty */,
+				B0D60000000000000000000B /* ThriftyWidgets */,
 				086762B92C8FBF7A007D5074 /* ThriftyTests */,
 				086762C32C8FBF7A007D5074 /* ThriftyUITests */,
 			);
@@ -509,6 +567,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B0D60000000000000000000E /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -566,6 +625,9 @@
 				BA4E000000000000D0030001 /* CategorySettingsView.swift in Sources */,
 				BA4E000000000000D0020001 /* BankPurchaseIntent.swift in Sources */,
 				BA4E000000000000D0010001 /* BankCaptureStore.swift in Sources */,
+				B0D600000000000000000064 /* WidgetBudget.swift in Sources */,
+				B0D600000000000000000065 /* WidgetBudgetViews.swift in Sources */,
+				B0D600000000000000000066 /* WidgetBudgetPublisher.swift in Sources */,
 				085684A32C9BDDAD006209D1 /* GoogleVM.swift in Sources */,
 				085684B02C9E8684006209D1 /* AuthManager.swift in Sources */,
 				085A66482CEF3E11000C2256 /* DeleteSheetView.swift in Sources */,
@@ -583,6 +645,7 @@
 				CA5E000000000000C0060001 /* ChaseNotificationTests.swift in Sources */,
 				086762BF2C8FBF7A007D5074 /* ThriftyTests.swift in Sources */,
 				BA4E000000000000D0070001 /* PaymentTests.swift in Sources */,
+				B0D60000000000000000006A /* WidgetBudgetTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -596,6 +659,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B0D60000000000000000000C /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B0D600000000000000000067, B0D600000000000000000068, B0D600000000000000000069, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -609,6 +673,7 @@
 			target = 086762A92C8FBF78007D5074 /* Thrifty */;
 			targetProxy = 086762C52C8FBF7A007D5074 /* PBXContainerItemProxy */;
 		};
+		B0D600000000000000000014 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = B0D60000000000000000000B /* ThriftyWidgets */; targetProxy = B0D600000000000000000015; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -1025,6 +1090,81 @@
 			};
 			name = ChasePOC;
 		};
+		B0D600000000000000000010 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CODE_SIGN_ENTITLEMENTS = ThriftyWidgets/ThriftyWidgets.entitlements;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 2;
+                DEVELOPMENT_TEAM = P3SP5SY954;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_FILE = ThriftyWidgets/Info.plist;
+                INFOPLIST_KEY_CFBundleDisplayName = Thrifty;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                MARKETING_VERSION = 1.2;
+                PRODUCT_BUNDLE_IDENTIFIER = jasunlichee.Thrifty.Widgets;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SUPPORTS_MACCATALYST = NO;
+                SWIFT_EMIT_LOC_STRINGS = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = 1;
+            };
+            name = Debug;
+        };
+		B0D600000000000000000011 /* Release */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CODE_SIGN_ENTITLEMENTS = ThriftyWidgets/ThriftyWidgets.entitlements;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 2;
+                DEVELOPMENT_TEAM = P3SP5SY954;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_FILE = ThriftyWidgets/Info.plist;
+                INFOPLIST_KEY_CFBundleDisplayName = Thrifty;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                MARKETING_VERSION = 1.2;
+                PRODUCT_BUNDLE_IDENTIFIER = jasunlichee.Thrifty.Widgets;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SUPPORTS_MACCATALYST = NO;
+                SWIFT_EMIT_LOC_STRINGS = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = 1;
+            };
+            name = Release;
+        };
+		B0D600000000000000000012 /* ChasePOC */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CODE_SIGN_ENTITLEMENTS = "";
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 3;
+                DEVELOPMENT_TEAM = P3SP5SY954;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_FILE = ThriftyWidgets/Info.plist;
+                INFOPLIST_KEY_CFBundleDisplayName = Thrifty;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+                MARKETING_VERSION = 1.1;
+                PRODUCT_BUNDLE_IDENTIFIER = jasunlichee.Thrifty.ChasePOC.Widgets;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SUPPORTS_MACCATALYST = NO;
+                SWIFT_EMIT_LOC_STRINGS = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = 1;
+            };
+            name = ChasePOC;
+        };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1068,6 +1208,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B0D60000000000000000000F = {isa = XCConfigurationList; buildConfigurations = (B0D600000000000000000010, B0D600000000000000000012, B0D600000000000000000011, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */

@@ -1,0 +1,125 @@
+import SwiftUI
+import WidgetKit
+import AppIntents
+
+enum BudgetWidgetAppearance: String, AppEnum {
+    case automatic, light, dark
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Appearance"
+    static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .automatic: "Automatic", .light: "Light", .dark: "Dark"
+    ]
+    var presentation: WidgetBudgetAppearance { WidgetBudgetAppearance(rawValue: rawValue) ?? .automatic }
+}
+
+struct BudgetWidgetConfiguration: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Budget widget"
+    static var description = IntentDescription("Choose the appearance of your spending widget.")
+    @Parameter(title: "Appearance", default: .automatic)
+    var appearance: BudgetWidgetAppearance
+}
+
+struct BudgetWidgetEntry: TimelineEntry {
+    var date: Date
+    var budget: WidgetBudget?
+    var appearance: WidgetBudgetAppearance = .automatic
+}
+
+private func entry(date: Date, snapshot: WidgetBudgetSnapshot?, appearance: WidgetBudgetAppearance = .automatic) -> BudgetWidgetEntry {
+    BudgetWidgetEntry(date: date, budget: snapshot?.budget(at: date), appearance: appearance)
+}
+
+struct HomeBudgetProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> BudgetWidgetEntry {
+        entry(date: Date(), snapshot: .example())
+    }
+    func snapshot(for configuration: BudgetWidgetConfiguration, in context: Context) async -> BudgetWidgetEntry {
+        let snapshot = context.isPreview ? WidgetBudgetSnapshot.example() : try? WidgetBudgetStore.shared.read()
+        return entry(date: Date(), snapshot: snapshot, appearance: configuration.appearance.presentation)
+    }
+    func timeline(for configuration: BudgetWidgetConfiguration, in context: Context) async -> Timeline<BudgetWidgetEntry> {
+        let snapshot = try? WidgetBudgetStore.shared.read()
+        let entries = WidgetBudgetTimeline.dates(from: Date()).map {
+            entry(date: $0, snapshot: snapshot, appearance: configuration.appearance.presentation)
+        }
+        return Timeline(entries: entries, policy: .atEnd)
+    }
+}
+
+struct AccessoryBudgetProvider: TimelineProvider {
+    func placeholder(in context: Context) -> BudgetWidgetEntry {
+        entry(date: Date(), snapshot: .example())
+    }
+    func getSnapshot(in context: Context, completion: @escaping (BudgetWidgetEntry) -> Void) {
+        completion(entry(date: Date(), snapshot: context.isPreview ? .example() : try? WidgetBudgetStore.shared.read()))
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<BudgetWidgetEntry>) -> Void) {
+        let snapshot = try? WidgetBudgetStore.shared.read()
+        completion(Timeline(entries: WidgetBudgetTimeline.dates(from: Date()).map {
+            entry(date: $0, snapshot: snapshot)
+        }, policy: .atEnd))
+    }
+}
+
+struct HomeBudgetWidgetView: View {
+    var entry: BudgetWidgetEntry
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var systemScheme
+    private var layout: WidgetBudgetLayout {
+        switch family { case .systemSmall: return .small; case .systemLarge: return .large; default: return .medium }
+    }
+    var body: some View {
+        WidgetBudgetView(budget: entry.budget, layout: layout, appearance: entry.appearance)
+            .padding(family == .systemSmall ? 12 : 14)
+            .containerBackground(for: .widget) {
+                entry.appearance.scheme(systemScheme) == .dark ? Color(white: 0.14) : .white
+            }
+            .widgetURL(URL(string: "thrifty://summary"))
+    }
+}
+
+struct SpendingBudgetWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ThriftyBudget", intent: BudgetWidgetConfiguration.self, provider: HomeBudgetProvider()) { entry in
+            HomeBudgetWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Spending budget")
+        .description("Your remaining budget, daily allowance, and latest purchases.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
+    }
+}
+
+struct RemainingBudgetRingWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ThriftyBudgetRing", provider: AccessoryBudgetProvider()) { entry in
+            WidgetBudgetView(budget: entry.budget, layout: .circular)
+                .containerBackground(.clear, for: .widget)
+                .widgetURL(URL(string: "thrifty://summary"))
+        }
+        .configurationDisplayName("Budget ring")
+        .description("A ring with the amount left in your budget.")
+        .supportedFamilies([.accessoryCircular])
+    }
+}
+
+struct RemainingBudgetInlineWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ThriftyBudgetInline", provider: AccessoryBudgetProvider()) { entry in
+            WidgetBudgetView(budget: entry.budget, layout: .inline)
+                .containerBackground(.clear, for: .widget)
+                .widgetURL(URL(string: "thrifty://summary"))
+        }
+        .configurationDisplayName("Budget balance")
+        .description("The amount left in your budget at a glance.")
+        .supportedFamilies([.accessoryInline])
+    }
+}
+
+@main
+struct ThriftyWidgets: WidgetBundle {
+    var body: some Widget {
+        SpendingBudgetWidget()
+        RemainingBudgetRingWidget()
+        RemainingBudgetInlineWidget()
+    }
+}

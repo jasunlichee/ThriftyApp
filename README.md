@@ -12,10 +12,11 @@ Thrifty is a SwiftUI spending tracker for iPhone. Track purchases against a mont
 - **Moneyboard integration:** shared category appearances and statement-backed past-month history, with tracked purchases as the fallback when statement data is unavailable.
 - **Payments:** separate card due dates, recurring payments, and optional reminders one day before a due date.
 - **Dark mode:** switch appearance from Settings.
+- **Widgets (iOS 17+):** three Home Screen sizes plus circular and inline Lock Screen widgets. See your remaining budget, an adaptive amount left to spend today, and recent purchases. Home Screen widgets offer Automatic, Light, and Dark appearances.
 
 ## See Thrifty in action
 
-These screenshots were captured from the app on an iPhone using an isolated demo account. All merchants, purchases, statements, and payment schedules are synthetic; no customer data appears here.
+App screenshots were captured on an iPhone using an isolated demo account. Widget previews below are rendered from the actual SwiftUI widget views. All merchants, purchases, statements, and payment schedules are synthetic; no customer data appears here.
 
 ### Know where your money goes
 
@@ -59,6 +60,35 @@ Enter a purchase manually or use bank notification capture (beta). Thrifty sugge
 
 </details>
 
+### Your budget at a glance
+
+| Small Home Screen widget | Medium Home Screen widget | Large Home Screen widget |
+| --- | --- | --- |
+| <img src="docs/screenshots/widgets/small-light.png" alt="Category ring with a whole-dollar remaining balance" width="180"> | <img src="docs/screenshots/widgets/medium-light.png" alt="Remaining balance, spent and budget rows, and a daily over-budget pill" width="300"> | <img src="docs/screenshots/widgets/large-light.png" alt="Budget overview with the latest colored purchase cards" width="260"> |
+
+The small widget keeps just the category ring and remaining balance. Medium adds larger Spent/Budget rows and a green or red pill showing how much is left to spend today or how much you are over. Large adds your four latest purchases with their category icons and colors. Ring balances round to the nearest dollar; detailed amounts retain cents. Tap the widget or a purchase row to open Summary, without jumping into the purchase editor.
+
+Today's spending allowance adapts to your month: the budget left at the start of today is divided by the remaining calendar days, including today, then today's purchases reduce that allowance. For example, $375 remaining with 15 days left gives a $25 allowance; spending $10 today leaves $15. The calculation rebalances at midnight, uses the synced account budget, and excludes Moneyboard bill payments just like the app's spending summary.
+
+| Circular Lock Screen | Inline Lock Screen |
+| --- | --- |
+| <img src="docs/screenshots/widgets/circular-dark.png" alt="Monochrome budget progress ring with a whole-dollar balance" width="100"> | <img src="docs/screenshots/widgets/inline-dark.png" alt="Compact remaining budget text for above the Lock Screen clock" width="250"> |
+
+Add **Spending budget** from the Home Screen widget gallery and swipe between its three sizes. Long-press an added widget → **Edit Widget** to choose Automatic, Light, or Dark. On the Lock Screen, add **Budget ring** below the clock, or **Budget balance** in the date area above it. All five prompt for sign-in after logout. iOS controls when requested widget refreshes appear.
+
+<details>
+<summary>Dark Home Screen widgets and signed-out state</summary>
+
+| Small | Medium | Large |
+| --- | --- | --- |
+| <img src="docs/screenshots/widgets/small-dark.png" alt="Small budget ring in dark mode" width="180"> | <img src="docs/screenshots/widgets/medium-dark.png" alt="Dark budget widget with daily spending status" width="300"> | <img src="docs/screenshots/widgets/large-dark.png" alt="Dark budget widget with recent purchases" width="260"> |
+
+<img src="docs/screenshots/widgets/small-signed-out.png" alt="Sign in to Thrifty prompt instead of account spending" width="180">
+
+</details>
+
+See [widget behavior, calculations, and local data sharing](docs/widgets.md).
+
 ## Set up bank capture
 
 Requires **iOS 27** and purchase alerts enabled in the bank's own app.
@@ -94,6 +124,8 @@ Bank app notification text can vary by product, app version, language, and alert
 3. Select scheme **Thrifty**, choose your signing team/device, and build. Firebase Authentication and Firestore access must be configured for your own Firebase project. The existing URL scheme/Google sign-in configuration must match that project's iOS client.
 4. The separate **ThriftyChasePOC** scheme is an isolated local notification-parser test app, not the release target.
 
+The main scheme also embeds **ThriftyWidgets**. The app and extension must both be provisioned for the same App Group. When building a fork under a different developer team, register your own group and update both entitlement files plus `WidgetBudgetStore.groupIdentifier` in `Shared/WidgetBudget.swift`. Widgets read a protected local snapshot; they do not load Firebase or receive sign-in credentials.
+
 The local demo launch argument `--thrifty-demo` is available in Debug builds and avoids Firebase account access. Automated UI checks use only synthetic local fixtures.
 
 ## Repository credential checks
@@ -105,6 +137,7 @@ The Firebase client configuration is now excluded from tracking and remains loca
 ## Development notes
 
 - [App behavior and implementation notes](docs/app-improvements.md)
+- [Widgets, adaptive daily spending, and account privacy](docs/widgets.md)
 - [Bank notification formats and evidence](docs/bank-notification-formats.md)
 - [Moneyboard statement sharing](docs/shared-statements.md)
 - [Shared category icons and colors](docs/category-appearances.json)

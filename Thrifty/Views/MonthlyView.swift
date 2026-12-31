@@ -5,6 +5,7 @@ struct MonthlyView: View {
     @State private var isAddingNewPurchase = false
     @State private var navigationPath = NavigationPath()
     @EnvironmentObject private var firestoreManager: FirebaseService
+    @ObservedObject private var widgetNavigation = WidgetPurchaseNavigation.shared
 
     private var billIDs: Set<String> { Set(firestoreManager.currentUser.moneyboardBillIDs ?? []) }
 
@@ -51,9 +52,18 @@ struct MonthlyView: View {
                 }
             }
         }
+        .onAppear { openWidgetDestination() }
+        .onChange(of: widgetNavigation.destination) { _ in openWidgetDestination() }
         .sheet(isPresented: $isAddingNewPurchase) {
             NewPurchaseSheet(purchases: $month.purchases, isPresenting: $isAddingNewPurchase)
                 .environmentObject(firestoreManager)
         }
+    }
+
+    private func openWidgetDestination() {
+        guard widgetNavigation.destination == .summary else { return }
+        navigationPath = NavigationPath()
+        navigationPath.append(PurchaseStatusFilter.categorized)
+        widgetNavigation.destination = nil
     }
 }

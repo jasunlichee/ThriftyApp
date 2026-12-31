@@ -144,6 +144,9 @@ private struct ThriftyAccountView: View {
                 
             }
         }
+        .onOpenURL { url in
+            if WidgetPurchaseNavigation.shared.open(url) { selection = 1 }
+        }
     }
 
 }

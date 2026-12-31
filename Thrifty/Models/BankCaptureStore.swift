@@ -169,6 +169,7 @@ final class BankCaptureStore: @unchecked Sendable {
             state.receipts = Array(state.receipts.suffix(100))
             prune(&state)
             try write(state)
+            if case .captured(let entry) = result { WidgetBudgetPublisher.recordCapture(entry) }
             return result
         }
     }

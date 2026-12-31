@@ -17,9 +17,21 @@ import CryptoKit
 
 @MainActor
 class FirebaseService: ObservableObject {
-    @Published var currentUser: ThriftyUser = ThriftyUser.sampleUser
-    @Published var loggedIn: Bool = false
-    @Published var isLoading: Bool = true
+    @Published var currentUser: ThriftyUser = ThriftyUser.sampleUser {
+        didSet { scheduleWidgetUpdate() }
+    }
+    @Published var loggedIn: Bool = false {
+        didSet {
+            if loggedIn { scheduleWidgetUpdate() }
+            else if !isLocalPreview {
+                widgetPublishTask?.cancel()
+                WidgetBudgetPublisher.signOut()
+            }
+        }
+    }
+    @Published var isLoading: Bool = true {
+        didSet { if !isLoading { scheduleWidgetUpdate() } }
+    }
     @Published var loadError: String?
     @Published var saveError: String?
     @Published var bankCaptureError: String?
@@ -31,6 +43,7 @@ class FirebaseService: ObservableObject {
     @Published var statementSyncError: String?
     private var isImportingBankPurchases = false
     private let captureStore: BankCaptureStore
+    private var widgetPublishTask: Task<Void, Never>?
         
     init(previewUser: ThriftyUser? = nil, captureStore: BankCaptureStore = .shared) {
         self.captureStore = captureStore
@@ -55,6 +68,9 @@ class FirebaseService: ObservableObject {
     func checkAuthenticationStatus() {
         isLoading = true
         if let userID = Auth.auth().currentUser?.uid {
+            if let snapshot = try? WidgetBudgetStore.shared.read(), snapshot.ownerID != userID {
+                WidgetBudgetPublisher.signOut()
+            }
             loadUserData(userID: userID)
             print("Pulled data")
         } else {
@@ -401,6 +417,19 @@ class FirebaseService: ObservableObject {
         if currentUser.ensureCurrentMonth() { saveData() }
         importCapturedBankPurchases()
         NotificationsManager.shared.schedulePaymentReminders(for: currentUser)
+        scheduleWidgetUpdate()
+    }
+
+    private func scheduleWidgetUpdate() {
+        widgetPublishTask?.cancel()
+        guard !isLocalPreview, loggedIn, !isLoading,
+              Auth.auth().currentUser?.uid == currentUser.id else { return }
+        widgetPublishTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(nanoseconds: 150_000_000) } catch { return }
+            guard let self, !Task.isCancelled, self.loggedIn, !self.isLoading,
+                  Auth.auth().currentUser?.uid == self.currentUser.id else { return }
+            WidgetBudgetPublisher.publish(user: self.currentUser, captureStore: self.captureStore)
+        }
     }
 
     func saveMonthToFirestore(userID: String, month: Month) {
