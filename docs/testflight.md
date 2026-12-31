@@ -5,8 +5,8 @@
 - Release scheme: `Thrifty` (not `ThriftyChasePOC`).
 - Bundle identifier: `jasunlichee.Thrifty`; keep this identifier to update the existing app.
 - Current marketing version: `1.2` (local app build number `2`; Xcode Cloud may assign its workflow build number). Confirm the version and latest uploaded build in App Store Connect before uploading; use a new build number.
-- Release archive attempted on December 30, 2026 with build number `2026123001`. It failed before producing a distributable archive: the configured team is a Personal Team, with no provisioning profile for the app's Sign in with Apple and Push Notifications capabilities.
-- Nothing has been uploaded or submitted for review.
+- Paid-team signing and local App Store Connect upload were verified on December 30, 2026. Build `14.1` uploaded successfully but Apple rejected processing with **ITMS-90626** because a hidden test App Intent description contained “iPhone.” This was a metadata rejection, not a compiler failure.
+- The description is corrected for build `14.2`. Upload success and Apple processing approval are separate steps; check TestFlight before inviting testers.
 
 ## Signing and upload
 
@@ -14,7 +14,7 @@
 2. Open `Thrifty.xcodeproj`, select the Thrifty app target → Signing & Capabilities, and select that paid team. Keep the existing bundle identifier and capabilities. Do not remove capabilities to work around Personal Team signing.
 3. Confirm the current version and latest build in App Store Connect → Thrifty → TestFlight, then set a new build number in Xcode.
 4. Select scheme Thrifty and Any iOS Device (arm64), then Product → Archive.
-5. In Organizer, validate and Distribute App → App Store Connect → Upload. This uploads a beta build; it does not release an App Store update.
+5. Check the compiled intent metadata with `python3 scripts/check-intent-metadata.py /path/to/Thrifty.xcarchive`. The check includes hidden intents and catches the device-name wording that caused ITMS-90626; it does not replace Apple's validation. In Organizer, validate and Distribute App → App Store Connect → Upload. This uploads a beta build; it does not release an App Store update.
 6. After processing completes, check any export-compliance questions and test the uploaded build through TestFlight.
 
 ## Bank Shortcut before inviting testers

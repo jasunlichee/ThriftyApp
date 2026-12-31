@@ -2,7 +2,7 @@ import AppIntents
 
 struct ProcessChaseNotificationIntent: AppIntent {
     static var title: LocalizedStringResource = "Test Chase Notification"
-    static var description = IntentDescription("Parse supported Chase and Wells Fargo purchase text on this iPhone and queue a local test entry. Does not add real purchases or sync to Firebase. Requires local test capture to be enabled. Can save in the background after the first device unlock following a restart.")
+    static var description = IntentDescription("Parse supported bank purchase text and queue a local test entry. Does not add real purchases or sync to the cloud. Local test capture must be enabled. Background saving is available after the first unlock following a restart.")
     static var openAppWhenRun = false
     #if !THRIFTY_LOCAL_CHASE_POC
     static var isDiscoverable = false
