@@ -105,3 +105,13 @@ Verification: 18 model tests passed on the physical iPhone, including formatting
 
 
 The regular app's marketing version is now 1.2, with local build number 2, to distinguish the new beta from existing 1.1 builds. The Cloud workflow may replace the build number with its own sequence. The owner reported Cloud build 11 passed before this budget-fix/version commit was pushed; that build cannot include these subsequent changes.
+
+## Citi alerts and capture diagnostics
+
+A supplied Citi Transaction Exceeds body used `transaction was made at … on card ending in …`, which the shared purchase rules did not match. A targeted rule now handles that complete structure, discards the card suffix and navigation footer, and leaves negative/security/ambiguous input rejected. Only synthetic equivalents are kept as fixtures. The test tools also include synthetic Citi and Wells Fargo sample buttons.
+
+Configured-but-disabled calls now produce account-scoped static diagnostic receipts. Calls with no configured owner are not assigned to an arbitrary account; storage failures before recording are still unobservable in this history. Metadata checks cover the production intent's background mode and no-foreground/no-authentication policy, but do not claim delivery of an individual iOS notification while locked.
+
+Verification: 51 model/parser/store tests passed on the connected iPhone, including new Citi parsing/privacy cases and disabled receipts. A read-only check of the owner's sanitized device history found capture enabled, no pending entries, successful captures, and multiple unsupported-format rejections; merchant/amount/account identifiers were not printed and the temporary data copy was removed. The missed Chase alert still needs its exact redacted text or matching receipt before assigning a cause.
+
+The owner's Xcode Cloud screenshot also confirmed Distribution Preparation was None. This explains why a successful archive was not prepared for TestFlight. The owner was guided to select App Store Connect distribution, save the workflow, and run a fresh build; this is separate from publishing an App Store release.

@@ -22,3 +22,10 @@ The local plist remains ignored by Git. Use the regular Thrifty Firebase configu
 The script is self-contained because Xcode Cloud runs custom scripts from a temporary directory. It finds the checkout using `CI_PRIMARY_REPOSITORY_PATH`. See Apple's [custom script documentation](https://developer.apple.com/documentation/xcode/writing-custom-build-scripts) and [workflow environment settings](https://developer.apple.com/documentation/xcode/xcode-cloud-workflow-reference).
 
 Local checks: `sh -n ci_scripts/ci_post_clone.sh` and `python3 scripts/test-cloud-config.py`. The latter uses synthetic data only and checks successful restoration, file permissions, invalid/missing inputs, wrong app configuration, and quiet error reporting. These checks do not prove a cloud archive or TestFlight upload has succeeded.
+
+
+## Successful archive but no TestFlight build
+
+The owner’s workflow screenshot showed **Actions → Archive - iOS → Distribution Preparation: None**. This creates an archive without preparing TestFlight delivery. In the workflow editor, change that selection to **App Store Connect** (older Apple documentation calls the external-compatible option **TestFlight and App Store**), save, and start a new build. This does not publish an App Store release and does not change an already completed archive.
+
+Configure a TestFlight post-action and select the intended external group if the workflow offers that step. After delivery and processing, check the global TestFlight iOS Builds list, then add the new build to the external group and complete Beta App Review if required. A successful archive check by itself is not evidence that a public invitation can install the new build.

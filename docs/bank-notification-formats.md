@@ -86,3 +86,12 @@ Primary-source research confirms alert availability, not literal push grammar:
 - [Capital One instant purchase notifications](https://www.capitalone.com/learn-grow/privacy-security/capital-one-credit-card-security-features/)
 - [U.S. Bank account notifications](https://www.usbank.com/online-mobile-banking/account-alerts.html)
 - [PNC account and card alerts](https://www.pnc.com/en/personal-banking/banking/online-and-mobile-banking/alerts.html)
+
+
+## Targeted Citi Transaction Exceeds rule
+
+A user-provided alert exposed a missing structure: the title is `Citi Alert: Transaction Exceeds`, and the body uses `A $23.45 transaction was made at SYNTHETIC PUB VANCOUVER CA on card ending in 0000. View details now.` Every value in this documented example and the tests is synthetic.
+
+The parser now accepts this anchored body with optional exact title prefix and footer, discards card digits and navigation text, and retains only the merchant and positive amount. Negative title/subtitle context wins. Ambiguous amounts, unsupported currency, unsafe/truncated merchants, and malformed card boundaries remain rejected. This change does not replay previous rejected notifications; their raw bodies were never retained. Verify a fresh real Citi alert before claiming end-to-end delivery for Citi.
+
+Received-call diagnostics now include configured-but-disabled captures. Unconfigured calls have no account owner and are not attributed to an arbitrary account. Storage failures before a receipt can be written still cannot appear in that history. Consequently, absence of a receipt alone is not proof that a notification automation did not execute.

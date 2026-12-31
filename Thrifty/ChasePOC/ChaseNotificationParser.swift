@@ -88,6 +88,18 @@ enum ChaseNotificationParser {
             return .purchase(Candidate(merchant: merchant, amountMinor: amount))
         }
 
+        // User-observed Citi "Transaction Exceeds" alert. The trailing digits and
+        // navigation text identify field boundaries only; neither is retained.
+        let citi = #"^(?:Citi Alert: Transaction Exceeds )?A "# + money +
+            #" transaction was made at (.+?) on card ending in [0-9]{4}\.(?: View details now\.)?$"#
+        if let parts = captures(citi, in: text), parts.count == 2 {
+            guard markers == 1, let amount = validPurchaseAmount(parts[0]) else {
+                return .needsReview(.ambiguousAmount)
+            }
+            guard let merchant = safeMerchant(parts[1]) else { return .needsReview(.unsupportedFormat) }
+            return .purchase(Candidate(merchant: merchant, amountMinor: amount))
+        }
+
         // Observed Chase push shape includes a card-product prefix and an ET timestamp.
         // Neither the product text nor the timestamp is stored as part of the merchant.
         let datePattern = #"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:[1-9]|[12][0-9]|3[01]), [0-9]{4} at (?:[1-9]|1[0-2]):[0-5][0-9] (?:AM|PM) ET"#
@@ -187,9 +199,12 @@ enum ChaseSyntheticFixtures {
     static let purchase = "Chase: You made a $12.34 purchase at SYNTHETIC CAFE with your card ending in 1234."
     // Same structures as the user-observed pushes; every value is synthetic.
     static let observedChase = "Chase Example Rewards Visa: You made a $12.34 transaction with SYNTHETIC MARKET.COM on Jan 15, 2026 at 9:10 AM ET."
+    static let observedCiti = "A $23.45 transaction was made at SYNTHETIC PUB VANCOUVER CA on card ending in 0000. View details now."
     static let observedWells = "You made a purchase of $23.45 at SYNTH* PENDING.RIDE.COM with card …0000. This is over the $1.00 limit you set."
     static let examples: [(name: String, text: String)] = [
         ("Purchase", purchase),
+        ("Citi purchase", observedCiti),
+        ("Wells Fargo purchase", observedWells),
         ("Same purchase again", purchase),
         ("Declined purchase", "Chase: Your $12.34 purchase at SYNTHETIC CAFE was declined."),
         ("Refund", "Chase: A refund of $12.34 from SYNTHETIC CAFE was credited to your card."),

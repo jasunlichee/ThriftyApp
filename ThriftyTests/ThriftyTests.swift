@@ -144,6 +144,35 @@ final class ThriftyTests: XCTestCase {
         #endif
     }
 
+    func testDisabledBankCaptureRecordsConfiguredCallsWithoutPurchaseText() throws {
+        let store = temporaryBankStore()
+        let user = ThriftyUser(id: "synthetic-owner", email: "", billingCycle: Date(), budget: 100)
+        try store.configure(for: user, enabled: false)
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        if case .disabled = try store.capture(ChaseSyntheticFixtures.observedWells, at: at) {} else { XCTFail("Capture must remain disabled") }
+        let state = try store.snapshot()
+        XCTAssertFalse(state.enabled)
+        XCTAssertTrue(state.entries.isEmpty)
+        XCTAssertEqual(state.receipts.count, 1)
+        XCTAssertEqual(state.receipts[0].ownerID, user.id)
+        XCTAssertEqual(state.receipts[0].receivedAt, at)
+        XCTAssertEqual(state.receipts[0].status, BankCaptureStore.Outcome.disabled.message)
+        let saved = try String(contentsOf: store.directory.appendingPathComponent("purchases.json"), encoding: .utf8)
+        XCTAssertFalse(saved.contains(ChaseSyntheticFixtures.observedWells))
+        XCTAssertFalse(saved.contains("23.45"))
+        XCTAssertFalse(saved.contains("with card"))
+        try store.removeAccountData(user.id)
+        XCTAssertTrue(try store.snapshot().receipts.isEmpty)
+    }
+
+    func testProductionCaptureIntentAllowsBackgroundExecution() {
+        XCTAssertFalse(CaptureBankPurchaseIntent.openAppWhenRun)
+        XCTAssertEqual(CaptureBankPurchaseIntent.authenticationPolicy, .alwaysAllowed)
+        if #available(iOS 26.0, *) {
+            XCTAssertEqual(CaptureBankPurchaseIntent.supportedModes, .background)
+        }
+    }
+
     func testBankCaptureDuplicatesRemainSuppressedAfterImportAndAccountsStaySeparate() throws {
         let store = temporaryBankStore()
         let first = ThriftyUser(id: "first", email: "", billingCycle: Date(), budget: 100)

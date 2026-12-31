@@ -167,6 +167,45 @@ final class ChaseNotificationTests: XCTestCase {
         XCTAssertEqual(ChaseNotificationParser.parse("You spent $23.45 at SYNTHETIC MARKET.", subtitle: "Security alert"), .ignored(.security))
     }
 
+    func testObservedCitiTransactionExceedsAlertDropsCardAndFooter() {
+        let expected = ChaseNotificationParser.Result.purchase(.init(merchant: "SYNTHETIC PUB VANCOUVER CA", amountMinor: 2345))
+        XCTAssertEqual(ChaseNotificationParser.parse(ChaseSyntheticFixtures.observedCiti, title: "Citi Alert: Transaction Exceeds"), expected)
+        XCTAssertEqual(ChaseNotificationParser.parse(ChaseSyntheticFixtures.observedCiti), expected)
+        XCTAssertEqual(ChaseNotificationParser.parse("Citi Alert: Transaction Exceeds\n" + ChaseSyntheticFixtures.observedCiti), expected)
+        XCTAssertEqual(ChaseNotificationParser.parse(ChaseSyntheticFixtures.observedCiti.replacingOccurrences(of: " View details now.", with: "")), expected)
+    }
+
+    func testCitiFormatRejectsNegativeContextAmbiguityAndUnsafeMerchants() {
+        let text = ChaseSyntheticFixtures.observedCiti
+        XCTAssertEqual(ChaseNotificationParser.parse(text, title: "Security alert"), .ignored(.security))
+        XCTAssertEqual(ChaseNotificationParser.parse(text, subtitle: "Transaction declined"), .ignored(.declined))
+        XCTAssertEqual(ChaseNotificationParser.parse(text, title: "Refund"), .ignored(.refund))
+        let bad = [
+            text.replacingOccurrences(of: "$23.45", with: "$23.456"),
+            text.replacingOccurrences(of: "$23.45", with: "$0.00"),
+            text.replacingOccurrences(of: "$23.45", with: "CAD $23.45"),
+            text.replacingOccurrences(of: "SYNTHETIC PUB VANCOUVER CA", with: "SYNTHETIC…"),
+            text.replacingOccurrences(of: "SYNTHETIC PUB VANCOUVER CA", with: "https://example.invalid"),
+            text.replacingOccurrences(of: "0000", with: "00000000"),
+            text + " Another $10.00.",
+            text.replacingOccurrences(of: "View details now.", with: "Was this you?")
+        ]
+        for body in bad {
+            if case .purchase = ChaseNotificationParser.parse(body) { XCTFail("Unsafe Citi-format input accepted") }
+        }
+    }
+
+    func testCitiCaptureStoresNoCardDigitsOrNotificationFooter() throws {
+        let store = try makeStore()
+        try store.setCaptureEnabled(true)
+        let text = ChaseSyntheticFixtures.observedCiti.replacingOccurrences(of: "0000", with: "4321")
+        XCTAssertEqual(try store.process(text, source: .shortcut), .queued)
+        let saved = try String(contentsOf: store.directory.appendingPathComponent("pending-tests.json"), encoding: .utf8)
+        for fragment in ["4321", "View details", "on card", text] { XCTAssertFalse(saved.contains(fragment)) }
+        XCTAssertEqual(try store.snapshot().entries.first?.merchant, "SYNTHETIC PUB VANCOUVER CA")
+        XCTAssertEqual(try store.snapshot().entries.first?.amountMinor, 2345)
+    }
+
     func testExistingIntentBodyBindingAndOptionalContext() throws {
         let store = try makeStore()
         try store.setCaptureEnabled(true)

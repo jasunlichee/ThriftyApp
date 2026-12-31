@@ -80,7 +80,8 @@ The last example intentionally shows **Automation is turned off**; that banner m
 | Coverage | Status |
 | --- | --- |
 | Chase and Wells Fargo | Targeted rules tested against synthetic equivalents of user-observed purchase formats; a real Wells Fargo capture was reported working. This does not verify every alert type or locked-phone delivery. |
-| Bank of America, Capital One, American Express, Discover, Citi, U.S. Bank, PNC, Truist, TD Bank, USAA, Navy Federal, Regions, Citizens, Fifth Third, Huntington, Santander, Ally, SoFi, BMO, HSBC, Synchrony, Barclays | Shared purchase/charge grammars and bank labels are synthetic-tested. Actual bank notification formats and delivery still need real-device verification. |
+| Citi Transaction Exceeds alerts | Targeted rule tested against a synthetic equivalent of a user-provided notification; a real capture with this new rule still needs confirmation. |
+| Bank of America, Capital One, American Express, Discover, U.S. Bank, PNC, Truist, TD Bank, USAA, Navy Federal, Regions, Citizens, Fifth Third, Huntington, Santander, Ally, SoFi, BMO, HSBC, Synchrony, Barclays | Shared purchase/charge grammars and bank labels are synthetic-tested. Actual bank notification formats and delivery still need real-device verification. |
 
 This is **not universal bank support**. Only clear US-dollar purchase messages matching implemented rules are captured. Ambiguous amounts, unsupported currencies, truncated notifications, and unknown formats are rejected. Security alerts, declined purchases, refunds, payments, transfers, and statements do not create spending entries. Raw notification text and card suffixes are not retained. Duplicate matching is merchant + amount within ten minutes, not a bank transaction identifier.
 

@@ -137,7 +137,16 @@ final class BankCaptureStore: @unchecked Sendable {
     func capture(_ text: String, title: String? = nil, subtitle: String? = nil, at date: Date = Date()) throws -> Outcome {
         try locked {
             var state = try read()
-            guard state.enabled, let owner = state.ownerID, let profile = state.profile else { return .disabled }
+            guard state.enabled, let owner = state.ownerID, let profile = state.profile else {
+                // A configured-but-disabled call still needs a diagnostic receipt.
+                // Unconfigured calls have no account to attribute it to; never guess one.
+                if let owner = state.ownerID {
+                    state.receipts.append(Receipt(ownerID: owner, receivedAt: date, status: Outcome.disabled.message))
+                    state.receipts = Array(state.receipts.suffix(100))
+                    try write(state)
+                }
+                return .disabled
+            }
             let result: Outcome
             switch ChaseNotificationParser.parse(text, title: title, subtitle: subtitle) {
             case .ignored(let reason), .needsReview(let reason): result = .rejected(reason)

@@ -121,7 +121,7 @@ private struct BankCaptureDiagnosticsView: View {
                 Button("Refresh and sync") { manager.importCapturedBankPurchases(); refresh() }
                     .accessibilityIdentifier("bank.diagnostics.refresh")
                 Text("Captured purchases enter spending on the next app open. Calls and failed saves are not replayed automatically.")
-                Text("Chase and Wells Fargo formats have real-alert coverage. Other banks use shared purchase-text rules and still need real-alert verification. Declines, refunds, and security alerts create no purchase. Duplicate matching uses merchant and amount within ten minutes.")
+                Text("Chase, Wells Fargo, and Citi have targeted purchase-format rules. Other banks use shared rules. Per-alert delivery and new format variants still need verification. Declines, refunds, and security alerts create no purchase. Duplicate matching uses merchant and amount within ten minutes.")
             }
             Section("Received bank calls") {
                 let receipts = state.receipts.filter { $0.ownerID == manager.currentUser.id }.suffix(20)
