@@ -1,0 +1,70 @@
+[
+  {
+    "file": "screenshots/01-home-light.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "8b9b4bbb80ca343ab6e9a0a8d280667ad9c85a915304766dea81d9355b7f8ef7"
+  },
+  {
+    "file": "screenshots/02-purchases-date.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "3f8924a38a411639ea194edf6f2de3eae2640cb92d1bd30ed3aa25f2a27c6db1"
+  },
+  {
+    "file": "screenshots/03-uncategorized.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "2933028fc8d5f18c03dc1233784aca125eb1c2b612638434ce3191c6eb5fa591"
+  },
+  {
+    "file": "screenshots/04-history.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "27748065ba41201d4504c494b1b54fd416fd62d9dbff39394186292caf4b8424"
+  },
+  {
+    "file": "screenshots/05-history-month.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "dcb0e39d9876b9451227562cf75c41a769be4057eab7928b669150b5cddf4e53"
+  },
+  {
+    "file": "screenshots/06-categories.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "62c7b7eb61633a18d738f7574556cd04f2ce8e1a48a8eb18c7f1490438dd7d12"
+  },
+  {
+    "file": "screenshots/07-category-colors.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "39cd344c25b1db65e54166b56c3eb6c0d3096927a97442f037015c5ea64a3ad9"
+  },
+  {
+    "file": "screenshots/08-payments.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "f9d0ede0fcd4bc722ac7cdb506866ff5dd79354bfbbbb9aba4ad2bf84c53e04d"
+  },
+  {
+    "file": "screenshots/09-home-dark.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "895a848279c0e04dfecbe21db4417b3e69e2513829df6a511220fe66f6f63048"
+  },
+  {
+    "file": "screenshots/10-purchases-dark.png",
+    "width": 1320,
+    "height": 2868,
+    "sha256": "96c5ce6ecd62f5178e9aa614fc3dba9c1c050751fcdea34c6e3336c406816af1"
+  },
+  {
+    "file": "previews/thrifty-overview.mp4",
+    "width": 886,
+    "height": 1920,
+    "durationSeconds": 28,
+    "fps": 30,
+    "sha256": "1d20fc83746a9666af45fb0cb0120a10209bd6ffa99ff1816be14b665ba5ea09"
+  }
+]

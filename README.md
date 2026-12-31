@@ -73,7 +73,7 @@ Requires **iOS 27** and purchase alerts enabled in the bank's own app.
 
 The last example intentionally shows **Automation is turned off**; that banner must disappear when setup is complete. Pressing Play without a notification supplies no purchase text.
 
-**Template status:** the currently linked shared template targets the development app **Thrifty Trip Test**. A regular Thrifty/TestFlight build needs the action replaced with Capture Bank Purchase from regular Thrifty, or a new template shared from that app. See [TestFlight preparation](docs/testflight.md).
+**Shortcut template:** [Thrifty Bank Notification](https://www.icloud.com/shortcuts/0f3fb13425e04883a80b7d6a52a7ed94) uses **Capture Bank Purchase** from regular Thrifty. Choose your bank app and enable the automation after adding it. See [TestFlight preparation](docs/testflight.md).
 
 ### Bank compatibility
 

@@ -3,8 +3,8 @@ import UserNotifications
 
 enum BankShortcutSetup {
     static let testTemplateURL = URL(string: "https://www.icloud.com/shortcuts/25927e87aa9045f3b009a4acb9e4e2e8")!
-    static let captureTemplateURL = URL(string: "https://www.icloud.com/shortcuts/f4da9eecc5c94196bc4794fe60ada495")!
-    static let templateBundleIdentifier = "jasunlichee.Thrifty.Trip"
+    static let captureTemplateURL = URL(string: "https://www.icloud.com/shortcuts/0f3fb13425e04883a80b7d6a52a7ed94")!
+    static let templateBundleIdentifier = "jasunlichee.Thrifty"
     static var templateMatchesApp: Bool { Bundle.main.bundleIdentifier == templateBundleIdentifier }
     static let manageURL = URL(string: "shortcuts://")!
     static var usesTestTemplate: Bool { captureTemplateURL == testTemplateURL }
@@ -51,7 +51,7 @@ struct BankPurchasesSettingsView: View {
                         Button("Manage bank apps in Shortcuts") { openURL(BankShortcutSetup.manageURL) }
                             .accessibilityIdentifier("bank.manageApps")
                         if !BankShortcutSetup.templateMatchesApp {
-                            Text("This template currently uses Thrifty Trip Test. In Shortcuts, use Capture Bank Purchase from the Thrifty app you installed.")
+                            Text("This template uses regular Thrifty. Install Thrifty from TestFlight or the App Store before adding it.")
                                 .font(.caption).foregroundColor(.secondary)
                         }
                     }

@@ -111,6 +111,42 @@ final class ThriftyUITests: XCTestCase {
         capture("purchases-dark")
     }
 
+    // Record this flow with simctl using only local sample purchases for store media.
+    func testRecordAppStorePreview() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--thrifty-demo", "--thrifty-readme-fixtures", "-thrifty.nightMode", "NO"]
+        app.launch()
+        let summary = app.descendants(matching: .any)["home.purchaseDetails"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 15))
+        print("THRIFTY_PREVIEW_READY")
+        fflush(stdout)
+        Thread.sleep(forTimeInterval: 5)
+        summary.tap()
+        XCTAssertTrue(app.segmentedControls["purchases.status"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 3)
+        app.buttons["Sort"].tap()
+        app.buttons["Category: A–Z"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.navigationBars["Purchase History"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 3)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "MMMM yyyy"
+        let previousMonth = formatter.string(from: Calendar.current.date(byAdding: .month, value: -1, to: Date())!)
+        let month = app.buttons.containing(.staticText, identifier: previousMonth).firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 5))
+        month.tap()
+        XCTAssertTrue(app.navigationBars[previousMonth].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 3)
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["settings.payments"].tap()
+        XCTAssertTrue(app.switches["payments.reminders"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 3)
+        print("THRIFTY_PREVIEW_FINISHED")
+        fflush(stdout)
+    }
+
     func testCategoryAddRenameAndDelete() {
         let app = launchDemo()
         app.tabBars.buttons["Categories"].tap()
@@ -238,7 +274,7 @@ final class ThriftyUITests: XCTestCase {
         add.tap()
         let openedURL = app.staticTexts["demo.openedSetupURL"]
         XCTAssertTrue(openedURL.waitForExistence(timeout: 5))
-        XCTAssertEqual(openedURL.label, "https://www.icloud.com/shortcuts/f4da9eecc5c94196bc4794fe60ada495")
+        XCTAssertEqual(openedURL.label, "https://www.icloud.com/shortcuts/0f3fb13425e04883a80b7d6a52a7ed94")
         app.buttons["bank.manageApps"].tap()
         let managed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "shortcuts://"), object: openedURL)
         XCTAssertEqual(XCTWaiter.wait(for: [managed], timeout: 5), .completed)

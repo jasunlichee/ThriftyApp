@@ -7,6 +7,7 @@
 - Current marketing version: `1.2` (local app build number `2`; Xcode Cloud may assign its workflow build number). Confirm the version and latest uploaded build in App Store Connect before uploading; use a new build number.
 - Paid-team signing and local App Store Connect upload were verified on December 30, 2026. Build `14.1` uploaded successfully but Apple rejected processing with **ITMS-90626** because a hidden test App Intent description contained “iPhone.” This was a metadata rejection, not a compiler failure.
 - The description is corrected for build `14.2`. Upload success and Apple processing approval are separate steps; check TestFlight before inviting testers.
+- Build `15.1` uploaded and processed successfully on December 30, 2026 with the dark-mode login/loading logo and regular-Thrifty bank Shortcut template. TestFlight showed **Ready to Submit**, with no testing group assigned yet; add it to the existing external group and complete Beta App Review if requested. Cloud build `15` was already marked **Testing**. An archive check alone does not establish external-testing availability.
 
 ## Signing and upload
 
@@ -19,9 +20,9 @@
 
 ## Bank Shortcut before inviting testers
 
-The current shared template (`f4da9eecc5c94196bc4794fe60ada495`) targets `jasunlichee.Thrifty.Trip`, the development app. It is not a ready-to-use template for regular Thrifty.
+The shared [Thrifty Bank Notification template](https://www.icloud.com/shortcuts/0f3fb13425e04883a80b7d6a52a7ed94) targets regular `jasunlichee.Thrifty`. Its downloaded workflow metadata was checked for **Capture Bank Purchase** from Thrifty, with no Trip app reference.
 
-Install regular Thrifty through TestFlight, create/share a copy of the automation using **Capture Bank Purchase** from that app with Notification **Body** as input, and update `BankShortcutSetup.captureTemplateURL` and `templateBundleIdentifier` in `Thrifty/Views/BankPurchasesView.swift`. Verify the new template on another device. A changed template URL in the app requires a subsequent build. The current app displays a warning about the development template.
+Install regular Thrifty through TestFlight, enable Bank purchases, add the shared shortcut, choose the bank app, and enable its automation. Keep Notification **Body** as the capture input. Verify delivery with a future bank notification; enabling an automation does not replay earlier alerts.
 
 Bank capture requires iOS 27. Supported Chase and Wells Fargo purchase formats are implemented; Citi is not verified. Captured purchases sync when Thrifty opens. Locked-phone notification delivery still needs real-device beta coverage.
 
