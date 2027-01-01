@@ -4,6 +4,253 @@ import UIKit
 @testable import Thrifty
 
 final class PaymentTests: XCTestCase {
+
+    @MainActor
+    func testHistoryCacheSurvivesOrdinaryUserUpdatesButClearsOnAccountChange() {
+        let user = ThriftyUser.sampleUser
+        let manager = FirebaseService(previewUser: user)
+        let input = HistoryProjectionInput(user: manager.currentUser, months: manager.currentUser.months)
+        manager.historyProjection = HistoryProjection(input: input, statements: [], trackedBillIDs: [:])
+        manager.currentUser.paymentRemindersEnabled = true
+        XCTAssertEqual(manager.historyProjection?.input, input)
+        manager.currentUser = ThriftyUser(id: "different-owner", email: "", billingCycle: Date(), budget: 100)
+        XCTAssertNil(manager.historyProjection)
+    }
+
+    func testHistoryCacheInvalidatesForFinancialChangesAndMonthRollover() {
+        var user = ThriftyUser.sampleUser
+        let now = date("2027-01-01")
+        let before = HistoryProjectionInput(user: user, months: user.months, now: now)
+        XCTAssertEqual(before, HistoryProjectionInput(user: user, months: user.months, now: now))
+        user.budget += 100
+        XCTAssertNotEqual(before, HistoryProjectionInput(user: user, months: user.months, now: now))
+        let updatedBudget = HistoryProjectionInput(user: user, months: user.months, now: now)
+        user.payments = [ScheduledPayment(kind: .recurring, name: "Rent", amountMinor: 200000)]
+        XCTAssertNotEqual(updatedBudget, HistoryProjectionInput(user: user, months: user.months, now: now))
+        let updatedBills = HistoryProjectionInput(user: user, months: user.months, now: now)
+        user.moneyboardStatements = [.init(bank: "Synthetic", card: "0000", close: "2026-12-31", rows: [
+            .init(date: "2026-12-01", name: "Rent", amount: 200000, isMonthly: true)])]
+        XCTAssertNotEqual(updatedBills, HistoryProjectionInput(user: user, months: user.months, now: now))
+        XCTAssertNotEqual(before, HistoryProjectionInput(user: ThriftyUser.sampleUser, months: [], now: date("2027-02-01")))
+    }
+
+    private func monthlySnapshot(_ entries: [MoneyboardMonthliesSync.Entry]) throws -> String {
+        String(decoding: try JSONEncoder().encode(MoneyboardMonthliesSync.Snapshot(version: 1, entries: entries)), as: UTF8.self)
+    }
+
+    private var syntheticMonthlies: [MoneyboardMonthliesSync.Entry] {
+        [.init(id: "planned:rent", origin: .planned, name: "Rent", amountMinor: 200000, day: 1, category: "Housing"),
+         .init(id: "planned:car", origin: .planned, name: "Tesla Car Payment", amountMinor: 98000, day: 15, category: "Transport", logo: "tesla"),
+         .init(id: "detected:netflix", origin: .detected, name: "Netflix", amountMinor: 2000, day: 31, category: "Leisure", logo: "netflix")]
+    }
+
+    func testMonthliesSyncIsIdempotentAndDoesNotCreateSpending() throws {
+        var user = ThriftyUser.sampleUser
+        user.moneyboardMonthliesJSON = try monthlySnapshot(syntheticMonthlies)
+        XCTAssertTrue(try MoneyboardMonthliesSync.apply(to: &user, now: date("2027-02-01"), calendar: calendar))
+        let original = try XCTUnwrap(user.payments)
+        XCTAssertEqual(original.count, 3)
+        XCTAssertTrue(user.months.isEmpty)
+        XCTAssertEqual(original.last?.logo, "netflix")
+        XCTAssertEqual(original.last?.nextDueDate(onOrAfter: date("2027-02-01"), calendar: calendar), date("2027-02-28"))
+        XCTAssertFalse(try MoneyboardMonthliesSync.apply(to: &user, now: date("2027-02-01"), calendar: calendar))
+        XCTAssertEqual(user.payments, original)
+        var entries = syntheticMonthlies
+        entries[0].amountMinor = 210000; entries[0].day = 5
+        user.moneyboardMonthliesJSON = try monthlySnapshot(entries)
+        XCTAssertTrue(try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar))
+        XCTAssertEqual(user.payments?.map(\.id), original.map(\.id))
+        XCTAssertEqual(user.payments?.first?.amountMinor, 210000)
+        XCTAssertEqual(user.payments?.first?.anchorDate(calendar: calendar).map { calendar.component(.day, from: $0) }, 5)
+    }
+
+    func testMonthliesSyncKeepsLocalEditsPauseAndDeletedSchedules() throws {
+        var user = ThriftyUser.sampleUser
+        user.moneyboardMonthliesJSON = try monthlySnapshot(syntheticMonthlies)
+        try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar)
+        let original = user.payments![0]
+        user.payments![0].name = "My rent"
+        user.payments![0].amountMinor = 190000
+        user.payments![0].dueDate = "2027-01-04"
+        user.payments![0].isActive = false
+        user.payments![0].preserveLocalEdits(comparedTo: original)
+        let local = user.payments![0]
+        let deletedID = user.payments![1].id
+        user.removePayments([deletedID])
+        let manual = ScheduledPayment(kind: .recurring, name: "Phone only", amountMinor: 1234)
+        user.payments!.append(manual)
+        var entries = syntheticMonthlies
+        entries[0].name = "New desktop rent"; entries[0].amountMinor = 220000; entries[0].day = 10
+        user.moneyboardMonthliesJSON = try monthlySnapshot(entries)
+        try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar)
+        XCTAssertEqual(user.payments?.first { $0.id == original.id }, local)
+        XCTAssertFalse(user.payments!.contains { $0.id == deletedID })
+        XCTAssertTrue(user.payments!.contains(manual))
+        user.moneyboardMonthliesJSON = try monthlySnapshot([])
+        try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar)
+        XCTAssertEqual(user.payments, [manual])
+    }
+
+    func testMonthliesAdoptsExistingManualAndLegacyBillsOnce() throws {
+        var user = ThriftyUser.sampleUser
+        let manual = ScheduledPayment(kind: .recurring, name: "Netflix", amountMinor: 2000, dueDate: "2027-01-31")
+        let legacy = ScheduledPayment(kind: .recurring, name: "Rent", amountMinor: 180000, sourceKey: "moneyboard.bill|Rent")
+        user.payments = [manual, legacy]
+        user.moneyboardMonthliesJSON = try monthlySnapshot(syntheticMonthlies)
+        try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar)
+        XCTAssertEqual(user.payments?.count, 3)
+        XCTAssertEqual(user.payments?.first { $0.name == "Rent" }?.id, legacy.id)
+        XCTAssertEqual(user.payments?.first { $0.name == "Netflix" }?.id, manual.id)
+    }
+
+    func testInvalidMonthliesSnapshotCannotPartiallyChangePayments() throws {
+        var user = ThriftyUser.sampleUser
+        user.payments = [ScheduledPayment(kind: .recurring, name: "Keep me")]
+        let original = user.payments
+        for kind in 0..<4 {
+            var entries = syntheticMonthlies
+            if kind == 0 { entries.append(entries[0]) }
+            if kind == 1 { entries[2].amountMinor = -1 }
+            if kind == 2 { entries[2].day = 32 }
+            if kind == 3 { entries[2].logo = "https://example.com/private" }
+            user.moneyboardMonthliesJSON = try monthlySnapshot(entries)
+            XCTAssertThrowsError(try MoneyboardMonthliesSync.apply(to: &user))
+            XCTAssertEqual(user.payments, original)
+        }
+    }
+
+    func testRecurringBrandArtworkAndSpecificServices() {
+        XCTAssertEqual(RecurringServiceBrand.matching("NETFLIX.COM")?.id, "netflix")
+        XCTAssertEqual(RecurringServiceBrand.matching("APPLE MUSIC")?.name, "Apple Music")
+        XCTAssertEqual(RecurringServiceBrand.matching("ICLOUD")?.name, "iCloud")
+        XCTAssertNil(RecurringServiceBrand.assetName("../private"))
+        for id in RecurringServiceBrand.logoIDs {
+            XCTAssertNotNil(UIImage(named: RecurringServiceBrand.assetName(id)!), id)
+        }
+    }
+
+    func testHistoryExcludesMonthliesFrom3500To500WithoutDeletingRawRows() throws {
+        var user = ThriftyUser.sampleUser
+        user.moneyboardMonthliesJSON = try monthlySnapshot(syntheticMonthlies)
+        try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar)
+        let rows = [Purchase(name: "Bilt Rent", date: date("2026-12-01"), cost: 2000, category: "Housing"),
+                    Purchase(name: "Tesla Car Payment", date: date("2026-12-15"), cost: 980, category: "Transport"),
+                    Purchase(name: "NETFLIX.COM", date: date("2026-12-31"), cost: 20, category: "Leisure"),
+                    Purchase(name: "Cafe", date: date("2026-12-12"), cost: 200, category: "Dining"),
+                    Purchase(name: "Shopping", date: date("2026-12-18"), cost: 300, category: "Shopping")]
+        let excluded = user.monthlyBillIDs(in: rows)
+        XCTAssertEqual(excluded.count, 3)
+        XCTAssertEqual(Month.spendingOutsideBills(rows, billIDs: excluded), 500)
+        user.moneyboardStatements = [MoneyboardStatement(bank: "Synthetic", card: "0000", close: "2026-12-31", rows: rows.enumerated().map { i, row in
+            .init(date: PaymentDates.isoString(row.date), name: row.name, amount: Int(row.cost * 100), cat: row.category, isMonthly: i < 3)
+        })]
+        let history = user.statementMonths(now: date("2027-01-01"))
+        XCTAssertEqual(history.count, 1)
+        XCTAssertEqual(Month.moneySpent(for: history[0]), 500)
+        XCTAssertEqual(history[0].purchases.map(\.name), ["Cafe", "Shopping"])
+        XCTAssertEqual(user.moneyboardStatements?.first?.rows.count, 5)
+        XCTAssertEqual(rows.reduce(0) { $0 + $1.cost }, 3500)
+    }
+
+    func testHistoryExplicitFlagsKeepOneOffsAndEmptyMonthDoesNotFallBack() throws {
+        var user = ThriftyUser.sampleUser
+        user.moneyboardMonthliesJSON = try monthlySnapshot(syntheticMonthlies)
+        try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar)
+        let first = Purchase(name: "Netflix", date: date("2026-12-01"), cost: 20, category: "Leisure")
+        let second = Purchase(name: "Netflix", date: date("2026-12-02"), cost: 20, category: "Leisure")
+        let credit = Purchase(name: "Unrelated credit", date: date("2026-12-04"), cost: -10, category: "Credits")
+        XCTAssertEqual(user.monthlyBillIDs(in: [first, second, credit], classifications: [first.id: true, second.id: false]), [first.id.uuidString])
+        XCTAssertEqual(user.monthlyBillIDs(in: [first, second], classifications: [first.id: true]), [first.id.uuidString])
+        user.moneyboardStatements = [.init(bank: "Synthetic", card: "0000", close: "2026-12-31", rows: [
+            .init(date: "2026-12-01", name: "Rent", amount: 200000, cat: "Housing", isMonthly: true)])]
+        let result = user.statementMonths(now: date("2027-01-01"))
+        XCTAssertEqual(result.count, 1)
+        XCTAssertTrue(result[0].purchases.isEmpty)
+        XCTAssertEqual(Month.moneySpent(for: result[0]), 0)
+    }
+
+    func testHistoryRefundForExcludedBillDoesNotReduceOrdinarySpendingTwice() throws {
+        var user = ThriftyUser.sampleUser
+        user.moneyboardMonthliesJSON = try monthlySnapshot(syntheticMonthlies)
+        try MoneyboardMonthliesSync.apply(to: &user, calendar: calendar)
+        let charge = Purchase(name: "Netflix", date: date("2026-12-01"), cost: 20, category: "Leisure")
+        let refund = Purchase(name: "Netflix", date: date("2026-12-03"), cost: -20, category: "Credits")
+        let unrelated = Purchase(name: "Cafe", date: date("2026-12-04"), cost: 50, category: "Dining")
+        XCTAssertEqual(Month.spendingOutsideBills([charge, refund, unrelated], billIDs: user.monthlyBillIDs(in: [charge, refund, unrelated])), 50)
+    }
+
+    @MainActor
+    func testRenderPurchaseStyleOptionsInBothAppearances() throws {
+        if #available(iOS 17.0, *) {
+            for dark in [false, true] {
+                let view = VStack(alignment: .leading, spacing: 18) {
+                    ForEach(PurchaseListStyle.allCases) { style in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(style.title).font(.headline)
+                            ForEach(PurchaseStyleSettingsView.samples) { purchase in
+                                PurchaseCardContent(purchase: purchase, appearance: .defaultAppearance(for: purchase.category),
+                                                    style: style, showsChevron: true)
+                            }
+                        }
+                    }
+                }
+                .padding(16).frame(width: 390)
+                .background(Color(uiColor: .systemGroupedBackground))
+                .environment(\.colorScheme, dark ? .dark : .light)
+                let renderer = ImageRenderer(content: view); renderer.scale = 2
+                let image = try XCTUnwrap(renderer.uiImage)
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "Purchase-styles-\(dark ? "dark" : "light")"
+                attachment.lifetime = .keepAlways; add(attachment)
+            }
+        }
+    }
+
+    func testBankBrandsCoverSupportedIssuersAndKeepMatchingBounded() {
+        let names = ["Chase", "Wells Fargo", "Citi", "Citibank", "Bank of America", "BofA",
+                     "Capital One", "American Express", "Amex", "Discover", "U.S. Bank", "US Bank",
+                     "PNC", "Truist", "TD Bank", "USAA", "Navy Federal", "Regions", "Citizens",
+                     "Fifth Third", "Huntington", "Santander", "Ally", "SoFi", "BMO", "HSBC", "Synchrony", "Barclays"]
+        for name in names { XCTAssertNotNil(BankBrand.matching(name), name) }
+        XCTAssertEqual(BankBrand.matching("Citi Costco")?.id, "citi")
+        XCTAssertEqual(BankBrand.matching("WELLS FARGO Checking")?.id, "wells-fargo")
+        XCTAssertEqual(BankBrand.matching("U.S. Bank Visa")?.id, "us-bank")
+        XCTAssertEqual(BankBrand.matching("Citi-Mobile")?.id, "citi")
+        for name in ["", "Unknown issuer", "Universally", "Discoverable", "Chasewood", "Somewhere"] {
+            XCTAssertNil(BankBrand.matching(name), name)
+        }
+        XCTAssertNil(BankBrand.matching(nil))
+        XCTAssertEqual(Set(BankBrand.all.map(\.id)).count, 24)
+        for brand in BankBrand.all {
+            XCTAssertNotNil(UIImage(named: brand.assetName), "Missing bank image: " + brand.name)
+        }
+    }
+
+    @MainActor
+    func testRenderBankLogoGallery() throws {
+        if #available(iOS 17.0, *) {
+            for dark in [false, true] {
+                let view = LazyVGrid(columns: Array(repeating: GridItem(.fixed(130)), count: 4), spacing: 18) {
+                    ForEach(BankBrand.all) { brand in
+                        VStack(spacing: 6) {
+                            PaymentBankIcon(bank: brand.name)
+                            Text(brand.name).font(.system(size: 11)).lineLimit(1)
+                        }.frame(width: 130, height: 66)
+                    }
+                }
+                .padding(20)
+                .background(dark ? Color(white: 0.14) : .white)
+                .foregroundStyle(dark ? .white : .black)
+                .environment(\.colorScheme, dark ? .dark : .light)
+                let renderer = ImageRenderer(content: view); renderer.scale = 2
+                let image = try XCTUnwrap(renderer.uiImage)
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "Bank-logos-\(dark ? "dark" : "light")"
+                attachment.lifetime = .keepAlways; add(attachment)
+            }
+        }
+    }
+
     func testBudgetInputAcceptsCommonFormatsAndRejectsMalformedValues() {
         for text in ["1500", "1,500", "$1,500.00", "1.5k", "1.5K", "  $ 1500  "] {
             XCTAssertEqual(MonthlyBudgetInput.amount(text), 1500, text)
@@ -165,6 +412,25 @@ final class PaymentTests: XCTestCase {
         let leap = PaymentDates.occurrences(anchor: date("2028-01-31"), frequency: .monthly,
                                             onOrAfter: date("2028-02-01"), limit: 2, calendar: calendar)
         XCTAssertEqual(days(leap), ["2028-02-29", "2028-03-31"])
+    }
+
+    func testMonthlyDaySelectionInShortMonthsKeepsItsIntendedDay() throws {
+        let anchor = try XCTUnwrap(PaymentDates.monthlyAnchor(day: 31, now: date("2027-02-10"), calendar: calendar))
+        let payment = ScheduledPayment(kind: .card, name: "Synthetic card", dueDate: anchor)
+        XCTAssertEqual(payment.frequency, .monthly)
+        XCTAssertEqual(payment.nextDueDate(onOrAfter: date("2027-02-10"), calendar: calendar), date("2027-02-28"))
+        XCTAssertEqual(payment.nextDueDate(onOrAfter: date("2027-03-01"), calendar: calendar), date("2027-03-31"))
+        XCTAssertEqual(payment.nextDueDate(onOrAfter: date("2027-04-01"), calendar: calendar), date("2027-04-30"))
+        let leap = try XCTUnwrap(PaymentDates.monthlyAnchor(day: 31, now: date("2028-02-10"), calendar: calendar))
+        let leapPayment = ScheduledPayment(kind: .card, name: "Synthetic card", dueDate: leap)
+        XCTAssertEqual(leapPayment.nextDueDate(onOrAfter: date("2028-02-10"), calendar: calendar), date("2028-02-29"))
+    }
+
+    func testMonthlyDayEditsPreserveUnchangedFutureStatementDates() {
+        XCTAssertEqual(PaymentDates.monthlyAnchor(day: 15, preserving: "2027-07-15", now: date("2026-12-31"), calendar: calendar), "2027-07-15")
+        let changed = PaymentDates.monthlyAnchor(day: 20, preserving: "2027-07-15", now: date("2026-12-31"), calendar: calendar)
+        XCTAssertEqual(changed, "2026-01-20")
+        for day in [0, 32, -1] { XCTAssertNil(PaymentDates.monthlyAnchor(day: day, calendar: calendar)) }
     }
 
     func testYearlyLeapDayAndWeeklyDatesDoNotDrift() {

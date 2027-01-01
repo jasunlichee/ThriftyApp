@@ -4,6 +4,7 @@ struct DetailView: View {
     @Binding var purchases: [Purchase]
     @Binding var month: Month
     var billIDs: Set<String>
+    var hidesBillPurchases: Bool
     @State private var statusFilter: PurchaseStatusFilter
     @State private var filteredCategory = "All"
     @State private var sortOption: PurchaseSortOption = .dateDescending
@@ -12,18 +13,22 @@ struct DetailView: View {
     @State private var showingPurchaseEditor = false
     @EnvironmentObject private var firestoreManager: FirebaseService
 
-    init(purchases: Binding<[Purchase]>, month: Binding<Month>, initialFilter: PurchaseStatusFilter = .categorized, billIDs: Set<String> = []) {
+    init(purchases: Binding<[Purchase]>, month: Binding<Month>, initialFilter: PurchaseStatusFilter = .categorized, billIDs: Set<String> = [], hidesBillPurchases: Bool = false) {
         _purchases = purchases
         _month = month
         self.billIDs = billIDs
+        self.hidesBillPurchases = hidesBillPurchases
         _statusFilter = State(initialValue: initialFilter)
     }
 
     private var categories: [String] {
-        Array(Set(purchases.filter { !$0.isUncategorized }.map(\.category))).sorted()
+        Array(Set(listedPurchases.filter { !$0.isUncategorized }.map(\.category))).sorted()
+    }
+    private var listedPurchases: [Purchase] {
+        hidesBillPurchases ? purchases.filter { !billIDs.contains($0.id.uuidString) } : purchases
     }
     private var visiblePurchases: [Purchase] {
-        purchases.filter {
+        listedPurchases.filter {
             statusFilter.includes($0) &&
             (filteredCategory == "All" || $0.category == filteredCategory) &&
             (searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText))
@@ -61,7 +66,7 @@ struct DetailView: View {
                                 selectedPurchaseID = purchase.id
                                 showingPurchaseEditor = true
                             } label: {
-                                PurchaseCard(purchase: purchase, showsChevron: true).foregroundColor(.black)
+                                PurchaseCard(purchase: purchase, showsChevron: true)
                             }
                             .buttonStyle(.plain)
                             .listRowBackground(Color.clear)

@@ -18,10 +18,14 @@ import CryptoKit
 @MainActor
 class FirebaseService: ObservableObject {
     @Published var currentUser: ThriftyUser = ThriftyUser.sampleUser {
-        didSet { scheduleWidgetUpdate() }
+        didSet {
+            if oldValue.id != currentUser.id { historyProjection = nil }
+            scheduleWidgetUpdate()
+        }
     }
     @Published var loggedIn: Bool = false {
         didSet {
+            if !loggedIn { historyProjection = nil }
             if loggedIn { scheduleWidgetUpdate() }
             else if !isLocalPreview {
                 widgetPublishTask?.cancel()
@@ -41,6 +45,9 @@ class FirebaseService: ObservableObject {
     private var statementLoadGeneration = 0
     private var statementListener: ListenerRegistration?
     @Published var statementSyncError: String?
+    @Published var paymentSyncError: String?
+    // Survives tab-root resets; never shared across account switches.
+    var historyProjection: HistoryProjection?
     private var isImportingBankPurchases = false
     private let captureStore: BankCaptureStore
     private var widgetPublishTask: Task<Void, Never>?
@@ -103,7 +110,8 @@ class FirebaseService: ObservableObject {
                         self.currentUser = user
                         self.listenForStatements(userID: userID)
                         let migratedPayments = self.currentUser.migrateLegacyPayments()
-                        let changed = self.currentUser.ensureCurrentMonth() || migratedPayments
+                        let syncedPayments = self.refreshMoneyboardMonthlies()
+                        let changed = self.currentUser.ensureCurrentMonth() || migratedPayments || syncedPayments
                         self.loggedIn = true
                         self.isLoading = false
                         self.refreshBankCaptureProfile()
@@ -296,6 +304,7 @@ class FirebaseService: ObservableObject {
             // Desktop-owned fields must not be overwritten by a stale phone snapshot.
             storedUser.moneyboardRulesJSON = nil
             storedUser.moneyboardBillIDs = nil
+            storedUser.moneyboardMonthliesJSON = nil
             try Firestore.firestore().collection("users").document(user.id).setData(from: storedUser, merge: true) { error in
                 Task { @MainActor in
                     self.saveError = error == nil ? nil : "Changes have not synced. Check your connection and try again."
@@ -356,6 +365,9 @@ class FirebaseService: ObservableObject {
                    self.currentUser.categoryAppearances == user.categoryAppearances,
                    self.currentUser.moneyboardRulesJSON == user.moneyboardRulesJSON,
                    self.currentUser.moneyboardBillIDs == user.moneyboardBillIDs,
+                   self.currentUser.moneyboardMonthliesJSON == user.moneyboardMonthliesJSON,
+                   self.currentUser.moneyboardDismissedPayments == user.moneyboardDismissedPayments,
+                   self.currentUser.payments == user.payments,
                    self.currentUser.budget == user.budget,
                    self.currentUser.months.first(where: {
                        Calendar.current.isDate($0.startDate, equalTo: Date(), toGranularity: .month)
@@ -368,8 +380,13 @@ class FirebaseService: ObservableObject {
                 }
                 self.currentUser.moneyboardRulesJSON = user.moneyboardRulesJSON
                 self.currentUser.moneyboardBillIDs = user.moneyboardBillIDs
+                self.currentUser.moneyboardMonthliesJSON = user.moneyboardMonthliesJSON
+                self.currentUser.moneyboardDismissedPayments = user.moneyboardDismissedPayments
+                self.currentUser.payments = user.payments
                 self.currentUser.setMonthlyBudget(user.budget)
                 self.refreshBankCaptureProfile()
+                if self.refreshMoneyboardMonthlies() { self.saveData() }
+                else { NotificationsManager.shared.schedulePaymentReminders(for: self.currentUser) }
             }
         }
         statementListener = Firestore.firestore().collection("users").document(userID).collection("statements")
@@ -391,12 +408,7 @@ class FirebaseService: ObservableObject {
                         }
                         self.statementDecodingTask?.cancel()
                         let decoder = Task.detached(priority: .utility) {
-                            try payloads.map { payload -> MoneyboardStatement in
-                                try Task.checkCancellation()
-                                let statement = try JSONDecoder().decode(MoneyboardStatement.self, from: Data(payload.utf8))
-                                guard statement.isValid else { throw CocoaError(.coderReadCorrupt) }
-                                return statement
-                            }
+                            try Self.decodeStatementPayloads(payloads)
                         }
                         self.statementDecodingTask = decoder
                         let values = try await decoder.value
@@ -410,6 +422,65 @@ class FirebaseService: ObservableObject {
                     }
                 }
             }
+    }
+
+    private nonisolated static func decodeStatementPayloads(_ payloads: [String]) throws -> [MoneyboardStatement] {
+        try payloads.map { payload in
+            try Task.checkCancellation()
+            let statement = try JSONDecoder().decode(MoneyboardStatement.self, from: Data(payload.utf8))
+            guard statement.isValid else { throw CocoaError(.coderReadCorrupt) }
+            return statement
+        }
+    }
+
+    /// Explicit pull-to-refresh; ordinary History visits reuse the local projection.
+    func refreshStatementHistory() async {
+        guard loggedIn, !isLocalPreview else { return }
+        let userID = currentUser.id
+        guard Auth.auth().currentUser?.uid == userID else { return }
+        statementLoadGeneration += 1
+        let generation = statementLoadGeneration
+        do {
+            let snapshot = try await Firestore.firestore().collection("users").document(userID)
+                .collection("statements").getDocuments(source: .server)
+            guard loggedIn, currentUser.id == userID, Auth.auth().currentUser?.uid == userID else { return }
+            // If the live listener received newer data during the request, let it win.
+            guard statementLoadGeneration == generation else {
+                if let decoding = statementDecodingTask { _ = try? await decoding.value }
+                return
+            }
+            let payloads = try snapshot.documents.map { document -> String in
+                guard let payload = document.data()["payload"] as? String, payload.utf8.count <= 900_000 else {
+                    throw CocoaError(.coderReadCorrupt)
+                }
+                return payload
+            }
+            statementDecodingTask?.cancel()
+            let decoder = Task.detached(priority: .utility) {
+                try Self.decodeStatementPayloads(payloads)
+            }
+            statementDecodingTask = decoder
+            let values = try await decoder.value
+            guard !Task.isCancelled, statementLoadGeneration == generation,
+                  currentUser.id == userID, Auth.auth().currentUser?.uid == userID else { return }
+            if currentUser.moneyboardStatements != values { currentUser.moneyboardStatements = values }
+            statementSyncError = nil
+        } catch {
+            guard !Task.isCancelled, statementLoadGeneration == generation,
+                  currentUser.id == userID, Auth.auth().currentUser?.uid == userID else { return }
+            statementSyncError = "History could not be refreshed. Saved history is still available."
+        }
+    }
+
+    private func refreshMoneyboardMonthlies() -> Bool {
+        do {
+            let changed = try MoneyboardMonthliesSync.apply(to: &currentUser)
+            paymentSyncError = nil
+            return changed
+        } catch {
+            paymentSyncError = "Moneyboard monthlies could not be read. Existing payments have been kept."
+            return false
+        }
     }
 
     func refreshForActiveScene() {

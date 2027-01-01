@@ -11,6 +11,57 @@ enum PaymentFrequency: String, Codable, CaseIterable, Identifiable {
     var title: String { rawValue.capitalized }
 }
 
+/// Local issuer identity only; matching never changes the stored Moneyboard bank key.
+struct BankBrand: Identifiable {
+    let id: String
+    let name: String
+    let aliases: [String]
+    var assetName: String { "BankLogo-" + id }
+
+    static let all: [BankBrand] = [
+        .init(id: "chase", name: "Chase", aliases: ["JPMorgan Chase", "JP Morgan Chase"]),
+        .init(id: "wells-fargo", name: "Wells Fargo", aliases: []),
+        .init(id: "citi", name: "Citi", aliases: ["Citibank", "Citi Mobile", "Citi Costco"]),
+        .init(id: "bank-of-america", name: "Bank of America", aliases: ["BofA"]),
+        .init(id: "capital-one", name: "Capital One", aliases: []),
+        .init(id: "amex", name: "American Express", aliases: ["Amex"]),
+        .init(id: "discover", name: "Discover", aliases: []),
+        .init(id: "us-bank", name: "U.S. Bank", aliases: ["US Bank", "USBank"]),
+        .init(id: "pnc", name: "PNC", aliases: ["PNC Bank"]),
+        .init(id: "truist", name: "Truist", aliases: []),
+        .init(id: "td-bank", name: "TD Bank", aliases: []),
+        .init(id: "usaa", name: "USAA", aliases: []),
+        .init(id: "navy-federal", name: "Navy Federal", aliases: ["Navy Federal Credit Union"]),
+        .init(id: "regions", name: "Regions", aliases: ["Regions Bank"]),
+        .init(id: "citizens", name: "Citizens", aliases: ["Citizens Bank"]),
+        .init(id: "fifth-third", name: "Fifth Third", aliases: ["Fifth Third Bank", "5/3 Bank", "53 Bank"]),
+        .init(id: "huntington", name: "Huntington", aliases: ["Huntington Bank"]),
+        .init(id: "santander", name: "Santander", aliases: []),
+        .init(id: "ally", name: "Ally", aliases: ["Ally Bank"]),
+        .init(id: "sofi", name: "SoFi", aliases: []),
+        .init(id: "bmo", name: "BMO", aliases: ["Bank of Montreal", "BMO Harris"]),
+        .init(id: "hsbc", name: "HSBC", aliases: []),
+        .init(id: "synchrony", name: "Synchrony", aliases: ["Synchrony Bank"]),
+        .init(id: "barclays", name: "Barclays", aliases: ["Barclaycard"])
+    ]
+
+    static func matching(_ bank: String?) -> BankBrand? {
+        guard let bank else { return nil }
+        let normalized = " " + normalize(bank) + " "
+        return all.first { brand in
+            ([brand.name] + brand.aliases).contains {
+                normalized.contains(" " + normalize($0) + " ")
+            }
+        }
+    }
+
+    private static func normalize(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
 struct ScheduledPayment: Identifiable, Codable, Equatable {
     var id = UUID()
     var kind: PaymentKind
@@ -23,6 +74,10 @@ struct ScheduledPayment: Identifiable, Codable, Equatable {
     var isActive = true
     var statementClose: String?
     var sourceKey: String?
+    var category: String?
+    var logo: String?
+    var moneyboardOverrides: [String]?
+    var merchant: String?
 
     var displayName: String {
         if !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -63,6 +118,19 @@ enum PaymentDates {
     static func isoString(_ date: Date, calendar: Calendar = PaymentDates.calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// Store a monthly day in a 31-day anchor month so choosing the 31st during
+    /// February still restores the 31st in March. Keep an unchanged dated schedule.
+    static func monthlyAnchor(day: Int, preserving existing: String? = nil, now: Date = Date(),
+                              calendar: Calendar = PaymentDates.calendar) -> String? {
+        guard (1...31).contains(day) else { return nil }
+        if let existing, let date = isoDate(existing, calendar: calendar),
+           calendar.component(.day, from: date) == day { return existing }
+        var components = calendar.dateComponents([.year], from: now)
+        components.month = 1
+        components.day = day
+        return calendar.date(from: components).map { isoString($0, calendar: calendar) }
     }
 
     /// Preserve the original day when clamping short months (Jan 31 → Feb 28 → Mar 31).

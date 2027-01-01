@@ -94,8 +94,14 @@ private struct CategoryEditorView: View {
                     Text("Choose a unique name of 1–40 characters. ‘All’ is reserved for filtering.").foregroundColor(.red)
                 }
             }
-            Section("Preview") {
-                CategoryView(category: name.isEmpty ? "New category" : name, appearance: appearance).foregroundColor(.black)
+            Section {
+                CategoryPurchasePreview(name: name, appearance: appearance)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+            } header: {
+                Text("Purchase preview")
+            } footer: {
+                Text("Test purchase only. It is not added to your spending.")
             }
             Section("Icon") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 12) {
@@ -186,5 +192,24 @@ private struct CategoryEditorView: View {
                 appearance = manager.currentUser.categoryAppearance(for: category)
             }
         }
+    }
+}
+
+/// Presentation only: never inserted into the user's purchases or saved to a service.
+struct CategoryPurchasePreview: View {
+    let name: String
+    let appearance: CategoryAppearance
+    @AppStorage(PurchaseListStyle.storageKey) private var storedStyle = PurchaseListStyle.iconTiles.rawValue
+    private static let sampleID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+
+    var body: some View {
+        let style = PurchaseListStyle.resolved(storedStyle)
+        let category = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        PurchaseCardContent(
+            purchase: Purchase(id: Self.sampleID, name: "Sample purchase", date: Date(), cost: 12.34,
+                               category: category.isEmpty ? "New category" : category),
+            appearance: appearance, style: style, showsChevron: true)
+            .accessibilityIdentifier("category.purchasePreview." + style.rawValue)
+            .allowsHitTesting(false)
     }
 }

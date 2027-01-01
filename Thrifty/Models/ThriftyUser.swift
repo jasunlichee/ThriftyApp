@@ -23,6 +23,8 @@ struct ThriftyUser: Identifiable, Codable {
     // Firestore does not support arrays directly nested inside arrays.
     var moneyboardRulesJSON: String?
     var moneyboardBillIDs: [String]?
+    var moneyboardMonthliesJSON: String?
+    var moneyboardDismissedPayments: [String]?
     var moneyboardMerchantDefaults: [[String]]? {
         get {
             guard let json = moneyboardRulesJSON else { return nil }

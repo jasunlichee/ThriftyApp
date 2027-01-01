@@ -238,6 +238,18 @@ private struct ThriftyDemoView: View {
             ]
             user.paymentRemindersEnabled = true
         }
+        if ProcessInfo.processInfo.arguments.contains("--thrifty-monthlies-fixtures") {
+            user.moneyboardMonthliesJSON = #"{"version":1,"entries":[{"id":"planned:rent","origin":"planned","name":"Rent","amountMinor":200000,"day":1,"category":"Housing"},{"id":"planned:car","origin":"planned","name":"Tesla Car Payment","amountMinor":98000,"day":15,"logo":"tesla"},{"id":"detected:netflix","origin":"detected","name":"Netflix","amountMinor":2000,"day":20,"logo":"netflix"}]}"#
+            try? MoneyboardMonthliesSync.apply(to: &user)
+            let previous = PaymentDates.calendar.date(byAdding: .month, value: -1, to: Date())!
+            let period = String(PaymentDates.isoString(previous).prefix(7))
+            user.moneyboardStatements = [.init(bank: "Synthetic Bank", card: "0000", close: period + "-28", rows: [
+                .init(date: period + "-01", name: "Rent", amount: 200000, cat: "Housing", isMonthly: true),
+                .init(date: period + "-15", name: "Tesla Car Payment", amount: 98000, cat: "Transport", isMonthly: true),
+                .init(date: period + "-20", name: "Netflix", amount: 2000, cat: "Leisure", isMonthly: true),
+                .init(date: period + "-12", name: "SYNTHETIC CAFE", amount: 20000, cat: "Dining", isMonthly: false),
+                .init(date: period + "-18", name: "SYNTHETIC SHOP", amount: 30000, cat: "Shopping", isMonthly: false)])]
+        }
         return user
     }
 
@@ -269,6 +281,8 @@ private struct ThriftyDemoView: View {
                         .accessibilityIdentifier("settings.payments")
                     BankPurchaseSettingsLinks()
                     SettingsLink(name: "Night Mode", icon: "moon.stars", destination: TestView())
+                    SettingsLink(name: "Purchase style", icon: "list.bullet.rectangle", destination: AnyView(PurchaseStyleSettingsView()))
+                        .accessibilityIdentifier("settings.purchaseStyle")
                 }.navigationTitle("Settings")
             }
             .id(demoTabGeneration[4, default: 0])

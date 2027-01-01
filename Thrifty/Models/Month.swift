@@ -10,7 +10,7 @@ import CryptoKit
 import SwiftUI
 
 
-struct Month: Identifiable, Codable {
+struct Month: Identifiable, Codable, Equatable {
     let id: UUID
     var month: String
     var budget: Double
@@ -159,6 +159,7 @@ struct MoneyboardStatement: Codable, Equatable {
         var name: String
         var amount: Int
         var cat: String?
+        var isMonthly: Bool?
     }
     var bank: String
     var card: String
@@ -178,6 +179,7 @@ extension ThriftyUser {
     func statementMonths(now: Date = Date()) -> [Month] {
         let current = String(PaymentDates.isoString(now).prefix(7))
         var grouped: [String: [Purchase]] = [:]
+        var classifications: [UUID: Bool] = [:]
         for statement in moneyboardStatements ?? [] where statement.isValid {
             for (index, row) in statement.rows.enumerated() {
                 let key = String(row.date.prefix(7))
@@ -188,6 +190,7 @@ extension ThriftyUser {
                 let id = UUID(uuid: (digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7], digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]))
                 var purchase = Purchase(id: id, name: row.name, date: date, cost: Double(row.amount) / 100, category: category)
                 purchase.changeCategory(to: category, appearance: categoryAppearance(for: category))
+                if let isMonthly = row.isMonthly { classifications[id] = isMonthly }
                 grouped[key, default: []].append(purchase)
             }
         }
@@ -195,7 +198,9 @@ extension ThriftyUser {
             guard let start = PaymentDates.isoDate(key + "-01"), let interval = PaymentDates.calendar.dateInterval(of: .month, for: start) else { return nil }
             let previous = months.first { PaymentDates.calendar.isDate($0.startDate, equalTo: start, toGranularity: .month) }
             let stableID = UUID(uuidString: "00000000-0000-0000-0000-" + key.replacingOccurrences(of: "-", with: "").padding(toLength: 12, withPad: "0", startingAt: 0))!
-            return Month(id: stableID, budget: previous?.budget ?? budget, purchases: purchases, startDate: start,
+            let excluded = monthlyBillIDs(in: purchases, classifications: classifications)
+            return Month(id: stableID, budget: previous?.budget ?? budget,
+                         purchases: purchases.filter { !excluded.contains($0.id.uuidString) }, startDate: start,
                          endDate: PaymentDates.calendar.date(byAdding: .day, value: -1, to: interval.end)!)
         }.sorted { $0.startDate > $1.startDate }
     }

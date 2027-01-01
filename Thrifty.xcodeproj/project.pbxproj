@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B11100000000000000010001 /* MoneyboardMonthliesSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11100000000000000010002 /* MoneyboardMonthliesSync.swift */; };
+		CA4D00000000000000010001 /* PurchaseStyleSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA4D00000000000000010002 /* PurchaseStyleSettingsView.swift */; };
 		BA4E000000000000D0070001 /* PaymentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0070002 /* PaymentTests.swift */; };
 		BA4E000000000000D0060001 /* MoneyboardPaymentsImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0060002 /* MoneyboardPaymentsImport.swift */; };
 		BA4E000000000000D0050001 /* Payment.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4E000000000000D0050002 /* Payment.swift */; };
@@ -121,6 +123,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B11100000000000000010002 /* MoneyboardMonthliesSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyboardMonthliesSync.swift; sourceTree = "<group>"; };
+		CA4D00000000000000010002 /* PurchaseStyleSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseStyleSettingsView.swift; sourceTree = "<group>"; };
 		BA4E000000000000D0070002 /* PaymentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentTests.swift; sourceTree = "<group>"; };
 		BA4E000000000000D0060002 /* MoneyboardPaymentsImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyboardPaymentsImport.swift; sourceTree = "<group>"; };
 		BA4E000000000000D0050002 /* Payment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Payment.swift; sourceTree = "<group>"; };
@@ -331,6 +335,7 @@
 			isa = PBXGroup;
 			children = (
 				BA4E000000000000D0060002 /* MoneyboardPaymentsImport.swift */,
+				B11100000000000000010002 /* MoneyboardMonthliesSync.swift */,
 				BA4E000000000000D0050002 /* Payment.swift */,
 				BA4E000000000000D0020002 /* BankPurchaseIntent.swift */,
 				BA4E000000000000D0010002 /* BankCaptureStore.swift */,
@@ -399,6 +404,7 @@
 				085A66472CEF3E11000C2256 /* DeleteSheetView.swift */,
 				08D97A152CEC31310024F1DB /* DeleteSheet.swift */,
 				08925F1B2CDC7E4100874445 /* PaymentsView.swift */,
+				CA4D00000000000000010002 /* PurchaseStyleSettingsView.swift */,
 				08925F1F2CDCBB0800874445 /* BudgetSetting.swift */,
 				08AE47E42CE6B65B0088E53D /* NotificationSetting.swift */,
 				085A66492CEF4032000C2256 /* DeleteCard.swift */,
@@ -605,6 +611,7 @@
 				087678352C9F628A004E219D /* FirebaseService.swift in Sources */,
 				0867630A2C93F0D8007D5074 /* ProfileView.swift in Sources */,
 				08925F1C2CDC7E4100874445 /* PaymentsView.swift in Sources */,
+				CA4D00000000000000010001 /* PurchaseStyleSettingsView.swift in Sources */,
 				086763172C942BFA007D5074 /* HistoryPurchaseView.swift in Sources */,
 				086763082C93F006007D5074 /* HistoryView.swift in Sources */,
 				086762AE2C8FBF78007D5074 /* ThriftyApp.swift in Sources */,
@@ -620,6 +627,7 @@
 				08AE47E52CE6B65B0088E53D /* NotificationSetting.swift in Sources */,
 				086762DE2C8FC1BF007D5074 /* Purchase.swift in Sources */,
 				BA4E000000000000D0060001 /* MoneyboardPaymentsImport.swift in Sources */,
+				B11100000000000000010001 /* MoneyboardMonthliesSync.swift in Sources */,
 				BA4E000000000000D0050001 /* Payment.swift in Sources */,
 				BA4E000000000000D0040001 /* BankPurchasesView.swift in Sources */,
 				BA4E000000000000D0030001 /* CategorySettingsView.swift in Sources */,

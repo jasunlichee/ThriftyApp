@@ -5,18 +5,18 @@ Thrifty is a SwiftUI spending tracker for iPhone. Track purchases against a mont
 ## Features
 
 - **Monthly budget:** a spending ring and a summary of spending versus budget. Hold and drag around the ring to inspect each category.
-- **Purchases:** add and edit purchases, search, sort by price/date/category, and switch between categorized and uncategorized spending.
+- **Purchases:** add and edit purchases, search, sort by price/date/category, and switch between categorized and uncategorized spending. Settings → Purchase style offers previewed Icon tiles (default), Dots, Labels, and Original colored cards; the choice is saved on the device and applies to Summary and History.
 - **Custom categories:** create, rename, or remove categories; choose an icon, one of 24 preset colors, or an exact color using the system Spectrum/Sliders picker. Recently saved colors stay available on the device.
 - **History:** monthly cards show spending and budget, with green/red indicating under/over budget. Sort and search purchases within each month.
 - **Bank capture (beta):** a Shortcuts notification automation passes supported US purchase-alert text to Thrifty. Recognized purchases are categorized when possible; uncategorized captures prompt for a category. Captures sync to the signed-in account when Thrifty opens.
 - **Moneyboard integration:** shared category appearances and statement-backed past-month history, with tracked purchases as the fallback when statement data is unavailable.
-- **Payments:** separate card due dates, recurring payments, and optional reminders one day before a due date.
+- **Payments:** set each card’s monthly due day once, with automatic next-due dates, recognizable bank logos for 24 issuers, the same monthly-day wheel for recurring payments, and optional reminders one day before a due date.
 - **Dark mode:** switch appearance from Settings.
 - **Widgets (iOS 17+):** three Home Screen sizes plus circular and inline Lock Screen widgets. See your remaining budget, an adaptive amount left to spend today, and recent purchases. Home Screen widgets offer Amount Left or Amount Spent and Automatic, Light, and Dark appearances.
 
 ## See Thrifty in action
 
-App screenshots were captured on an iPhone using an isolated demo account. Widget previews below are rendered from the actual SwiftUI widget views. All merchants, purchases, statements, and payment schedules are synthetic; no customer data appears here.
+App screenshots were captured on an iPhone using an isolated demo account. Widget and purchase-style previews below are rendered from their actual SwiftUI views. All merchants, purchases, statements, and payment schedules are synthetic; no customer data appears here.
 
 ### Know where your money goes
 
@@ -35,7 +35,15 @@ Set your monthly limit in Settings with a dollar field, quick presets, and a dai
 | --- | --- | --- |
 | <img src="docs/screenshots/feature-history.png" alt="Monthly history with green and red budget cards" width="235"> | <img src="docs/screenshots/feature-history-month.png" alt="Historical month's spending, budget, and purchase list" width="235"> | <img src="docs/screenshots/feature-categories.png" alt="Editable categories with consistent colored icon tiles" width="235"> |
 
-Green/red history cards show months under/over budget. When Moneyboard statements are available for a past month, they supply that month's history; otherwise Thrifty uses tracked purchases. Category names, icons, and colors are customizable and shared with Moneyboard through the account integration.
+Green/red history cards show months under/over budget. When Moneyboard statements are available for a past month, they supply that month's history; otherwise Thrifty uses tracked purchases. Monthly bills (planned payments and detected recurring charges) are excluded from historical totals and purchase lists, with original records preserved. Category names, icons, and colors are customizable and shared with Moneyboard through the account integration.
+
+### Choose your purchase style
+
+Settings → Purchase style shows tappable sample previews for **Icon tiles**, **Dots**, **Labels**, and the **Original** full-color cards. Icon tiles is the default. Your selection is saved on the device and updates Summary and History. The category editor also shows a clearly marked test purchase using the selected style, so you can preview icon and color changes without adding spending.
+
+| Light | Dark |
+| --- | --- |
+| <img src="docs/screenshots/purchase-styles-light.png" alt="Icon tiles, dots, labels, and original purchase rows in light mode" width="320"> | <img src="docs/screenshots/purchase-styles-dark.png" alt="The same four purchase styles in dark mode" width="320"> |
 
 ### Make it yours and stay on top of payments
 
@@ -43,7 +51,7 @@ Green/red history cards show months under/over budget. When Moneyboard statement
 | --- | --- | --- |
 | <img src="docs/screenshots/feature-category-icons.png" alt="Category editor and icon selection grid" width="235"> | <img src="docs/screenshots/feature-category-colors.png" alt="Category color picker and 24 preset swatches" width="235"> | <img src="docs/screenshots/feature-payments.png" alt="Card due dates, recurring payments, and reminder toggle" width="235"> |
 
-Choose from 50 icons and 24 preset colors, or use the system color picker's Spectrum/Sliders controls. Recently saved colors make reuse easy. Track each card's payment date alongside recurring subscriptions, with optional reminders one day before payment.
+Choose from 50 icons and 24 preset colors, or use the system color picker's Spectrum/Sliders controls. Recently saved colors make reuse easy. Use the scrolling wheel to choose each card’s monthly due day once; the next due date advances automatically. For days 29–31, shorter months use their last day and later months restore the chosen day. Track recurring subscriptions alongside cards, with optional reminders one day before payment. Moneyboard’s opted-in sync imports planned bills plus detected recurring charges with service logos. Phone edits, pauses, and deleted synced schedules survive subsequent syncs. Issuer logos are bundled for offline use; see [bank logo sources](docs/bank-logos.md).
 
 ### Capture, categorize, and use it after dark
 

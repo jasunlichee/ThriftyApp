@@ -1,19 +1,15 @@
-New: Thrifty widgets (iOS 17+)
+New in this beta: Purchase styles, Payments, and faster History
 
-Home Screen: Add Widget → Thrifty → Spending budget, then swipe between small, medium, and large sizes. Small shows a whole-dollar amount inside the category ring, with a small left/spent label. Medium adds Spent/Budget and a green or red amount left/over today. Large adds the four latest purchases. Long-press an added widget → Edit Widget to choose Amount Left or Amount Spent, plus Automatic, Light, or Dark.
+• Choose Icon tiles, Dots, Labels, or Original in Settings → Purchase style. Previews show how Summary and History will look. The category editor also shows a clearly marked sample purchase in the selected style.
+• Payments displays bank logos and service icons. Cards and monthly recurring payments use a 1–31 day wheel; shorter months use their last day and later months restore the chosen day. Due labels are shorter, for example “Monthly · Due Jan 1”.
+• Moneyboard users: enable “Also share statement history, categories and monthlies” in the updated desktop app to import planned bills and detected recurring charges. Phone edits, paused schedules, and deleted synced payments should stay respected on later syncs.
+• History excludes monthly bills from totals and purchase lists while retaining the original records. It reuses cached monthly totals when you switch tabs. Pull down on Purchase History to refresh synced statements and recalculate.
 
-Lock Screen: Add Budget ring below the clock or Budget balance above it. Each has separate Left and Spent versions in the widget gallery. Ring balances round to the nearest dollar; detailed amounts retain cents.
+Please test:
+• Purchase styles persist, category previews match, and text stays readable in light/dark mode.
+• Card/subscription due days and reminders work across month ends.
+• Moneyboard sync creates each recurring payment once and does not overwrite phone edits.
+• History totals and visible purchases agree after monthly bills are excluded. Refreshing or switching tabs preserves correct totals and responsive navigation.
+• Existing bank captures and widgets continue to update correctly.
 
-Today's allowance adapts to the budget left and the calendar days remaining. Today's purchases reduce the amount left today; the calculation rebalances at midnight. Moneyboard bill payments are excluded, matching the app's spending budget.
-
-Citi alerts with marked merchant store numbers (such as #12345) are now accepted, while card suffixes stay excluded from saved purchases.
-
-Please check:
-• Left/Spent selections match monthly remaining/spent totals; existing widgets default to Left.
-• Balances match Summary after adding/editing purchases or syncing a budget change.
-• Bank captures update widgets and do not count twice after opening Thrifty.
-• Purchase rows in the large widget open Summary rather than the purchase editor.
-• Signing out changes all widgets to a sign-in prompt; signing into another account shows only that account's spending.
-• Light/dark appearances, small text, zero/over-budget balances, and day/month changes look correct.
-
-Open Thrifty once after updating. iOS controls widget refresh timing. Report any stale/incorrect balances or clipped layouts with your device model, iOS version, and widget size; omit account details and raw bank notifications.
+Open Thrifty once after updating. Moneyboard must be rebuilt/updated and synced for the new schedule and statement metadata. Report missing or misclassified bills, duplicates, stale totals, or clipped text; omit account details and raw bank notifications.

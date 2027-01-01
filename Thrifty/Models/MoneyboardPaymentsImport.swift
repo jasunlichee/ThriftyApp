@@ -73,10 +73,7 @@ enum MoneyboardPaymentsImport {
                   bill.day == nil || (1...31).contains(bill.day!) else { throw ImportError.invalid }
             var due: String?
             if let day = bill.day {
-                // Use a 31-day anchor month so shorter months do not lose the intended day.
-                var anchor = calendar.dateComponents([.year], from: now)
-                anchor.month = 1; anchor.day = day
-                due = calendar.date(from: anchor).map { PaymentDates.isoString($0, calendar: calendar) }
+                due = PaymentDates.monthlyAnchor(day: day, now: now, calendar: calendar)
             }
             let key = "moneyboard.bill|\(name.lowercased())|\(bill.amount)|\(bill.day ?? 0)"
             if let index = items.firstIndex(where: { $0.sourceKey == key }) {

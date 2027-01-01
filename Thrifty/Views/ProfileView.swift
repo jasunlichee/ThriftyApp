@@ -36,6 +36,8 @@ struct ProfileView: View {
                         BankPurchaseSettingsLinks()
                         SettingsLink(name: "Notifications", icon: "bell.badge", destination: NotificationSetting())
                         SettingsLink(name: "Night Mode", icon: "moon.stars", destination: TestView())
+                        SettingsLink(name: "Purchase style", icon: "list.bullet.rectangle", destination: AnyView(PurchaseStyleSettingsView()))
+                            .accessibilityIdentifier("settings.purchaseStyle")
                         SettingsLink(name: "Acknowledgments", icon: "info.circle", destination:
                             ScrollView { Text(MoneyboardClassifier.license).padding() }.navigationTitle("Acknowledgments"))
                     }

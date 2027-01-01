@@ -3,6 +3,74 @@ import XCTest
 final class ThriftyUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
+    func testPurchaseStylesApplyToSummaryHistoryAndPersist() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--thrifty-demo", "--thrifty-readme-fixtures", "-thrifty.nightMode", "NO"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 15))
+
+        func settings() {
+            app.tabBars.buttons["Settings"].tap()
+            let link = app.buttons["settings.purchaseStyle"]
+            for _ in 0..<6 where !link.isHittable { app.swipeUp() }
+            XCTAssertTrue(link.isHittable)
+            link.tap()
+            XCTAssertTrue(app.navigationBars["Purchase style"].waitForExistence(timeout: 5))
+        }
+        func choose(_ value: String) {
+            let button = app.descendants(matching: .any)["purchaseStyle." + value].firstMatch
+            if !button.waitForExistence(timeout: 5) {
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Purchase-style-missing-control"; shot.lifetime = .keepAlways; add(shot)
+                print("Synthetic style screen hierarchy: \(app.debugDescription)")
+            }
+            for _ in 0..<5 where !button.isHittable { app.swipeUp() }
+            XCTAssertTrue(button.isHittable)
+            button.tap()
+            XCTAssertEqual(button.value as? String, "Selected")
+        }
+        func summary(_ value: String) {
+            app.tabBars.buttons["Home"].tap()
+            app.descendants(matching: .any)["home.purchaseDetails"].firstMatch.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["purchaseCard." + value].firstMatch.waitForExistence(timeout: 5))
+        }
+
+        settings()
+        choose("iconTiles")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Purchase-style-settings"; shot.lifetime = .keepAlways; add(shot)
+        choose("dots")
+        summary("dots")
+        app.tabBars.buttons["History"].tap()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "MMMM yyyy"
+        let previous = formatter.string(from: Calendar.current.date(byAdding: .month, value: -1, to: Date())!)
+        let month = app.buttons.containing(.staticText, identifier: previous).firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 10))
+        month.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["purchaseCard.dots"].firstMatch.waitForExistence(timeout: 5))
+        for style in ["labels", "original"] {
+            settings(); choose(style); summary(style)
+            if style == "labels" {
+                app.tabBars.buttons["Settings"].tap()
+                app.buttons["Categories"].tap()
+                app.buttons["Dining"].tap()
+                let preview = app.descendants(matching: .any)["category.purchasePreview.labels"].firstMatch
+                XCTAssertTrue(preview.waitForExistence(timeout: 5))
+                XCTAssertTrue(app.staticTexts["Test purchase only. It is not added to your spending."].exists)
+                replaceText(in: app.textFields["category.name"], with: "Preview category")
+                XCTAssertTrue(preview.label.contains("Preview category"))
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                app.tabBars.buttons["Home"].tap()
+            }
+        }
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 15))
+        summary("original")
+        settings(); choose("iconTiles")
+    }
+
     private func launchDemo(bankFixture: Bool = false, testAccount: Bool = false, historyFixture: Bool = false, ringFixture: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--thrifty-demo"]
@@ -335,6 +403,31 @@ final class ThriftyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["notification.parserTests"].exists)
     }
 
+    func testSyncedMonthliesShowLogosAndHistoryExcludesBills() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--thrifty-demo", "--thrifty-monthlies-fixtures"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["settings.payments"].tap()
+        XCTAssertTrue(app.staticTexts["Netflix"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.images["payment.serviceLogo.netflix"].exists)
+        XCTAssertTrue(app.staticTexts["Detected in Moneyboard"].exists)
+        let preview = XCTAttachment(screenshot: app.screenshot())
+        preview.name = "Synced-monthly-payments"; preview.lifetime = .keepAlways; add(preview)
+        app.tabBars.buttons["History"].tap()
+        let spent = app.staticTexts["$500.00"]
+        XCTAssertTrue(spent.waitForExistence(timeout: 10))
+        spent.tap()
+        XCTAssertTrue(app.staticTexts["SYNTHETIC CAFE"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["SYNTHETIC SHOP"].exists)
+        XCTAssertFalse(app.staticTexts["Rent"].exists)
+        XCTAssertFalse(app.staticTexts["Netflix"].exists)
+        XCTAssertFalse(app.staticTexts["Tesla Car Payment"].exists)
+        let history = XCTAttachment(screenshot: app.screenshot())
+        history.name = "History-without-monthly-bills"; history.lifetime = .keepAlways; add(history)
+    }
+
     func testCardsRecurringPaymentsAndReminderPreference() {
         let app = launchDemo()
         app.tabBars.buttons["Settings"].tap()
@@ -348,15 +441,33 @@ final class ThriftyUITests: XCTestCase {
         cardName.tap(); cardName.typeText("SYNTHETIC CARD")
         app.buttons["payment.bank"].tap()
         app.buttons["Chase"].tap()
+        let monthlyDay = app.pickerWheels.firstMatch
+        XCTAssertTrue(monthlyDay.waitForExistence(timeout: 5))
+        monthlyDay.adjust(toPickerWheelValue: "28")
         let card = app.textFields["payment.card"]
         card.tap(); card.typeText("0000")
         let save = app.buttons["payment.save"]
         XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(app.staticTexts["SYNTHETIC CARD •••• 0000"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Monthly · Due")).firstMatch.exists)
+        app.buttons.containing(.staticText, identifier: "SYNTHETIC CARD •••• 0000").firstMatch.tap()
+        XCTAssertTrue(monthlyDay.waitForExistence(timeout: 5))
+        let preview = XCTAttachment(screenshot: app.screenshot())
+        preview.name = "Monthly-card-due-day"; preview.lifetime = .keepAlways; add(preview)
+        XCTAssertEqual(monthlyDay.value as? String, "28")
+        let hasDate = app.switches["payment.hasDate"]
+        hasDate.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertFalse(monthlyDay.exists)
+        hasDate.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(monthlyDay.waitForExistence(timeout: 5))
+        XCTAssertEqual(monthlyDay.value as? String, "28")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["payments.addRecurring"].tap()
         let billName = app.textFields["payment.name"]
         XCTAssertTrue(billName.waitForExistence(timeout: 5))
+        XCTAssertTrue(monthlyDay.waitForExistence(timeout: 5))
+        monthlyDay.adjust(toPickerWheelValue: "15")
         billName.tap(); billName.typeText("SYNTHETIC SUBSCRIPTION")
         let amount = app.textFields["payment.amount"]
         amount.tap(); amount.typeText("12.345")
@@ -366,6 +477,10 @@ final class ThriftyUITests: XCTestCase {
         save.tap()
         let bill = app.staticTexts["SYNTHETIC SUBSCRIPTION"]
         XCTAssertTrue(bill.waitForExistence(timeout: 5))
+        app.buttons.containing(.staticText, identifier: "SYNTHETIC SUBSCRIPTION").firstMatch.tap()
+        XCTAssertTrue(monthlyDay.waitForExistence(timeout: 5))
+        XCTAssertEqual(monthlyDay.value as? String, "15")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         reminders.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertEqual(reminders.value as? String, "1")
         XCTAssertTrue(app.staticTexts["At 10 AM the day before each payment."].exists)
@@ -413,6 +528,16 @@ final class ThriftyUITests: XCTestCase {
         XCTAssertTrue(month.waitForExistence(timeout: 5))
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.buttons["Add purchase"].waitForExistence(timeout: 5))
+        for _ in 0..<2 {
+            app.tabBars.buttons["History"].tap()
+            XCTAssertTrue(month.waitForExistence(timeout: 2))
+            XCTAssertFalse(app.progressIndicators["history.loading"].exists)
+            app.tabBars.buttons["Home"].tap()
+        }
+        app.tabBars.buttons["History"].tap()
+        app.scrollViews.firstMatch.swipeDown()
+        XCTAssertTrue(month.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.progressIndicators["history.loading"].exists)
     }
 
     func testReturningToSettingsResetsItsNavigation() {

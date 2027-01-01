@@ -5,14 +5,17 @@ struct HistoryView: View {
     @EnvironmentObject private var manager: FirebaseService
     @State private var ascending = false
 
-    @State private var statements: [Month] = []
+    @State private var projection: HistoryProjection?
     @State private var loadingStatements = false
+    @State private var projectionGeneration = 0
+    private var readyProjection: HistoryProjection? {
+        let cached = projection ?? manager.historyProjection
+        return cached?.input.owner == manager.currentUser.id ? cached : nil
+    }
+    private var statements: [Month] { readyProjection?.statements ?? [] }
+    private var trackedBillIDs: [UUID: Set<String>] { readyProjection?.trackedBillIDs ?? [:] }
     private var projectionInput: HistoryProjectionInput {
-        HistoryProjectionInput(statements: manager.currentUser.moneyboardStatements ?? [],
-                               budget: manager.currentUser.budget,
-                               budgets: months.map(\.budget),
-                               appearances: manager.currentUser.categoryAppearances ?? [:],
-                               month: String(PaymentDates.isoString(Date()).prefix(7)))
+        HistoryProjectionInput(user: manager.currentUser, months: months)
     }
     private var history: [Month] {
         let statementMonths = statements
@@ -30,7 +33,9 @@ struct HistoryView: View {
                     if let error = manager.statementSyncError {
                         Text(error).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if loadingStatements { ProgressView("Loading statements…") }
+                    if loadingStatements && readyProjection == nil {
+                        ProgressView("Loading statements…").accessibilityIdentifier("history.loading")
+                    }
                     if history.isEmpty && !loadingStatements {
                         Label("No History", systemImage: "calendar.badge.exclamationmark")
                             .foregroundStyle(.secondary).padding(.vertical, 40)
@@ -43,7 +48,8 @@ struct HistoryView: View {
                                 HistoryPurchaseView(month: binding(for: month))
                             }
                         } label: {
-                            MonthCard(purchases: .constant(month.purchases), month: .constant(month))
+                            MonthCard(purchases: .constant(month.purchases), month: .constant(month),
+                                      spendingOverride: isStatement(month) ? nil : Month.spendingOutsideBills(month.purchases, billIDs: trackedBillIDs[month.id] ?? []))
                         }
                         .buttonStyle(.plain)
                     }
@@ -52,14 +58,10 @@ struct HistoryView: View {
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Purchase History")
-            .task(id: projectionInput) {
-                let user = manager.currentUser
-                loadingStatements = true
-                let worker = Task.detached(priority: .userInitiated) { user.statementMonths() }
-                let result = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
-                guard !Task.isCancelled else { return }
-                statements = result
-                loadingStatements = false
+            .task(id: projectionInput) { await updateProjection() }
+            .refreshable {
+                await manager.refreshStatementHistory()
+                await updateProjection(force: true)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -71,6 +73,32 @@ struct HistoryView: View {
             }
             .navigationDestination(for: UUID.self) { id in BankPurchaseDestination(purchaseID: id) }
         }
+    }
+
+    private func updateProjection(force: Bool = false) async {
+        projectionGeneration += 1
+        let generation = projectionGeneration
+        let input = projectionInput
+        if !force, let cached = manager.historyProjection, cached.input == input {
+            projection = cached
+            loadingStatements = false
+            return
+        }
+        let user = manager.currentUser
+        loadingStatements = true
+        let worker = Task.detached(priority: .userInitiated) {
+            let statements = user.statementMonths()
+            let bills = Dictionary(uniqueKeysWithValues: user.months.dropFirst().map {
+                ($0.id, user.monthlyBillIDs(in: $0.purchases))
+            })
+            return (statements, bills)
+        }
+        let result = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
+        guard !Task.isCancelled, generation == projectionGeneration, projectionInput == input else { return }
+        let updated = HistoryProjection(input: input, statements: result.0, trackedBillIDs: result.1)
+        manager.historyProjection = updated
+        projection = updated
+        loadingStatements = false
     }
 
     private func binding(for month: Month) -> Binding<Month> {
@@ -98,7 +126,7 @@ private struct StatementMonthView: View {
                 MonthCard(purchases: .constant(month.purchases), month: .constant(month), showsChevron: false)
                 ForEach(sortOption.groups(purchases)) { group in
                     if let title = group.title { PurchaseGroupHeading(title: title) }
-                    ForEach(group.purchases) { PurchaseCard(purchase: $0).foregroundStyle(.black) }
+                    ForEach(group.purchases) { PurchaseCard(purchase: $0) }
                 }
                 if purchases.isEmpty { Text("No matching purchases").foregroundStyle(.secondary).padding() }
             }
@@ -124,10 +152,31 @@ private struct StatementMonthView: View {
     }
 }
 
-private struct HistoryProjectionInput: Equatable {
+struct HistoryProjectionInput: Equatable {
     var statements: [MoneyboardStatement]
     var budget: Double
     var budgets: [Double]
     var appearances: [String: CategoryAppearance]
     var month: String
+    var owner: String
+    var payments: [ScheduledPayment]
+    var tracked: [Month]
+    var billIDs: [String]
+}
+
+// Account-scoped, in-memory view projection. Raw statement and purchase data stay unchanged.
+struct HistoryProjection {
+    let input: HistoryProjectionInput
+    let statements: [Month]
+    let trackedBillIDs: [UUID: Set<String>]
+}
+
+extension HistoryProjectionInput {
+    init(user: ThriftyUser, months: [Month], now: Date = Date()) {
+        self.init(statements: user.moneyboardStatements ?? [], budget: user.budget,
+                  budgets: months.map(\.budget), appearances: user.categoryAppearances ?? [:],
+                  month: String(PaymentDates.isoString(now).prefix(7)), owner: user.id,
+                  payments: user.payments ?? [], tracked: Array(months.dropFirst()),
+                  billIDs: user.moneyboardBillIDs ?? [])
+    }
 }

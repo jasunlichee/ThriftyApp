@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Purchase: Identifiable, Codable {
+struct Purchase: Identifiable, Codable, Equatable {
     let id: UUID
     var name: String
     var date: Date

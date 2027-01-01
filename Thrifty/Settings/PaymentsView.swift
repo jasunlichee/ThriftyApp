@@ -52,6 +52,9 @@ struct PaymentsView: View {
                     Label("Add recurring payment", systemImage: "plus.circle")
                 }.accessibilityIdentifier("payments.addRecurring")
             }
+            if let error = manager.paymentSyncError {
+                Section { Text(error).font(.caption).foregroundStyle(.secondary) }
+            }
         }
         .navigationTitle("Payments")
         .toolbar {
@@ -93,8 +96,56 @@ struct PaymentsView: View {
     }
     private func remove(_ offsets: IndexSet, from items: [ScheduledPayment]) {
         let ids = Set(offsets.map { items[$0].id })
-        manager.currentUser.payments?.removeAll { ids.contains($0.id) }
+        manager.currentUser.removePayments(ids)
         manager.saveData()
+    }
+}
+
+struct PaymentBankIcon: View {
+    let bank: String?
+    var body: some View {
+        Group {
+            if let brand = BankBrand.matching(bank) {
+                Image(brand.assetName)
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .accessibilityLabel(brand.name)
+            } else {
+                Image(systemName: "creditcard")
+                    .font(.system(size: 22))
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(width: 36, height: 36)
+    }
+}
+
+struct RecurringPaymentIcon: View {
+    let payment: ScheduledPayment
+    @EnvironmentObject private var manager: FirebaseService
+
+    var body: some View {
+        let brand = RecurringServiceBrand.matching(payment.merchant ?? payment.name)
+        let logo = payment.logo ?? brand?.id
+        let category = payment.category ?? MoneyboardClassifier.category(for: payment.merchant ?? payment.name) ?? "Monthly"
+        let appearance = manager.currentUser.categoryAppearance(for: category)
+        Group {
+            if let asset = RecurringServiceBrand.assetName(logo) {
+                Image(asset).renderingMode(.original).resizable().scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .accessibilityLabel(brand?.name ?? payment.name)
+                    .accessibilityIdentifier("payment.serviceLogo." + (logo ?? ""))
+            } else {
+                Image(systemName: appearance.icon)
+                    .resizable().scaledToFit().frame(width: 20, height: 20)
+                    .frame(width: 36, height: 36)
+                    .foregroundStyle(appearance.foregroundColor)
+                    .background(appearance.color, in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityLabel(category)
+            }
+        }.frame(width: 36, height: 36)
     }
 }
 
@@ -102,17 +153,27 @@ private struct PaymentRow: View {
     let payment: ScheduledPayment
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: payment.kind == .card ? "creditcard" : "repeat")
-                .frame(width: 28)
+            if payment.kind == .card {
+                PaymentBankIcon(bank: payment.bank)
+            } else {
+                RecurringPaymentIcon(payment: payment)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(payment.displayName).font(.headline)
                 if !payment.isActive {
                     Text("Paused").font(.caption).foregroundColor(.secondary)
                 } else if let due = payment.nextDueDate() ?? payment.anchorDate() {
-                    Text("Due \(due.formatted(date: .abbreviated, time: .omitted))")
+                    Text(payment.frequency == .monthly
+                         ? "Monthly · Due \(due.formatted(.dateTime.month(.abbreviated).day()))"
+                         : "Due \(due.formatted(date: .abbreviated, time: .omitted))")
                         .font(.caption).foregroundColor(.secondary)
                 } else {
-                    Text("Set a payment date").font(.caption).foregroundColor(.secondary)
+                    Text(payment.kind == .card ? "Set a monthly due day" : "Set a payment date")
+                        .font(.caption).foregroundColor(.secondary)
+                }
+                if payment.isMoneyboardDetected {
+                    Text("Detected in Moneyboard")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
             }
             Spacer()
@@ -135,10 +196,20 @@ private struct PaymentEditorView: View {
     @State private var amountText = ""
     @State private var hasDate = true
     @State private var dueDate = Date()
+    @State private var monthlyDay = PaymentDates.calendar.component(.day, from: Date())
     @State private var frequency: PaymentFrequency = .monthly
     @State private var active = true
     @State private var initialized = false
-    private let banks = ["Chase", "Citi Costco", "Wells Fargo"]
+    private let banks = BankBrand.all.map(\.name) + ["Citi Costco"]
+    private var usesMonthlyDay: Bool { kind == .card || frequency == .monthly }
+
+    private var scheduledDueDate: String? {
+        guard hasDate else { return nil }
+        if usesMonthlyDay {
+            return PaymentDates.monthlyAnchor(day: monthlyDay, preserving: existing?.dueDate)
+        }
+        return PaymentDates.isoString(dueDate)
+    }
 
     private var draft: ScheduledPayment? {
         let amount = amountText.isEmpty ? nil : Purchase.validAmount(amountText)
@@ -146,12 +217,15 @@ private struct PaymentEditorView: View {
         let bank = bank.trimmingCharacters(in: .whitespacesAndNewlines)
         let card = card.trimmingCharacters(in: .whitespacesAndNewlines)
         if kind == .card, existing == nil, (bank.isEmpty || card.count != 4) { return nil }
-        let result = ScheduledPayment(id: existing?.id ?? UUID(), kind: kind,
+        var result = ScheduledPayment(id: existing?.id ?? UUID(), kind: kind,
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             bank: bank.isEmpty ? nil : bank, card: card.isEmpty ? nil : card,
-            amountMinor: amount.map { Int(($0 * 100).rounded()) }, dueDate: hasDate ? PaymentDates.isoString(dueDate) : nil,
+            amountMinor: amount.map { Int(($0 * 100).rounded()) }, dueDate: scheduledDueDate,
             frequency: kind == .card ? .monthly : frequency, isActive: active,
-            statementClose: existing?.statementClose, sourceKey: existing?.sourceKey)
+            statementClose: existing?.statementClose, sourceKey: existing?.sourceKey,
+            category: existing?.category, logo: existing?.logo, moneyboardOverrides: existing?.moneyboardOverrides,
+            merchant: existing?.merchant)
+        result.preserveLocalEdits(comparedTo: existing)
         return manager.currentUser.canSavePayment(result) ? result : nil
     }
 
@@ -174,21 +248,35 @@ private struct PaymentEditorView: View {
                     Text("Enter a positive amount with up to two decimal places.").foregroundColor(.red)
                 }
             }
-            Section("Due date") {
-                Toggle("Set payment date", isOn: $hasDate)
-                if hasDate {
-                    DatePicker("Payment date", selection: $dueDate, displayedComponents: [.date])
-                }
+            Section(usesMonthlyDay ? "Monthly due date" : "Due date") {
                 if kind == .recurring {
                     Picker("Repeats", selection: $frequency) {
                         ForEach(PaymentFrequency.allCases) { Text($0.title).tag($0) }
+                    }.accessibilityIdentifier("payment.frequency")
+                }
+                Toggle(usesMonthlyDay ? "Set monthly due day" : "Set payment date", isOn: $hasDate)
+                    .accessibilityIdentifier("payment.hasDate")
+                if hasDate {
+                    if usesMonthlyDay {
+                        MonthlyDueDayWheel(day: $monthlyDay)
+                    } else {
+                        DatePicker("Payment date", selection: $dueDate, displayedComponents: [.date])
                     }
+                }
+                if kind == .recurring {
                     Toggle("Active", isOn: $active)
-                } else {
-                    Text("Repeats monthly. A new statement can update this card’s date.").font(.caption)
+                }
+                if usesMonthlyDay && hasDate {
+                    Text(monthlyDay > 28
+                         ? "Repeats automatically every month. Shorter months use their last day."
+                         : "Repeats automatically every month.").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            if existing?.isMoneyboardMonthly == true {
+                Section { Text("From Moneyboard. Your edits here are kept when syncing.").font(.caption).foregroundStyle(.secondary) }
+            }
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle(existing == nil ? (kind == .card ? "Add card" : "Add recurring payment") : "Edit payment")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -210,8 +298,30 @@ private struct PaymentEditorView: View {
                 amountText = existing.amountMinor.map { Purchase.toString(for: Double($0) / 100) } ?? ""
                 hasDate = existing.dueDate != nil
                 dueDate = existing.anchorDate() ?? Date()
+                monthlyDay = PaymentDates.calendar.component(.day, from: dueDate)
                 frequency = existing.frequency; active = existing.isActive
             }
+        }
+    }
+}
+
+private struct MonthlyDueDayWheel: View {
+    @Binding var day: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Every month on day \(day)")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Picker("Monthly due day", selection: $day) {
+                ForEach(1...31, id: \.self) { number in
+                    Text("\(number)").tag(number)
+                }
+            }
+            .pickerStyle(.wheel)
+            .labelsHidden()
+            .frame(height: 216)
+            .clipped()
+            .accessibilityIdentifier("payment.monthlyDay")
         }
     }
 }
