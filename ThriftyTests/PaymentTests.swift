@@ -382,12 +382,68 @@ final class PaymentTests: XCTestCase {
             .init(date: "2026-02-01", name: "Synthetic next month", amount: 500, cat: "Dining")])]
         let history = user.statementMonths(now: date("2026-02-15"))
         XCTAssertEqual(history.count, 1)
-        XCTAssertEqual(Month.moneySpent(for: history[0]), 12)
+        XCTAssertEqual(Month.moneySpent(for: history[0]), 111)
         let repeated = user.statementMonths(now: date("2026-02-15"))
         XCTAssertEqual(history[0].id, repeated[0].id)
         XCTAssertEqual(history[0].purchases.map(\.id), repeated[0].purchases.map(\.id))
         XCTAssertEqual(user.months[0].purchases[0].id, purchase.id)
         XCTAssertEqual(Month.moneySpent(for: user.months[0]), 99)
+    }
+
+    func testDailyHistoryMergeUsesAllStatementRowsOnCoveredDaysAndTrackedRowsOtherwise() {
+        var user = ThriftyUser.sampleUser
+        let covered = Purchase(name: "Tracked replaced", date: date("2026-12-05"), cost: 90, category: "Dining")
+        let uncovered = Purchase(name: "Tracked retained", date: date("2026-12-06"), cost: 30, category: "Dining")
+        let coveredOtherCard = Purchase(name: "Other card same day", date: date("2026-12-05"), cost: 50, category: "Dining")
+        user.months = [Month(budget: 800, purchases: [covered, uncovered, coveredOtherCard], startDate: date("2026-12-01"), endDate: date("2026-12-31"))]
+        let original = user.months
+        user.moneyboardStatements = [
+            .init(bank: "Chase", card: "0000", close: "2026-12-31", rows: [
+                .init(date: "2026-12-05", name: "Statement A", amount: 1000),
+                .init(date: "2026-12-05", name: "Statement B", amount: 2000)]),
+            .init(bank: "Citi", card: "1111", close: "2026-12-31", rows: [
+                .init(date: "2026-12-05", name: "Statement other card", amount: 500)])]
+        let result = user.statementMonths(now: date("2027-01-01"))
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(Set(result[0].purchases.map(\.name)), ["Statement A", "Statement B", "Statement other card", "Tracked retained"])
+        XCTAssertEqual(Month.moneySpent(for: result[0]), 65)
+        XCTAssertEqual(result[0].budget, 800)
+        XCTAssertTrue(result[0].purchases.contains { $0.id == uncovered.id })
+        XCTAssertEqual(user.months, original)
+        XCTAssertEqual(user.moneyboardStatements?.flatMap(\.rows).count, 3)
+    }
+
+    func testDailyHistoryMergeKeepsBillOnlyDaysCoveredAndExcludesFallbackBills() throws {
+        var user = ThriftyUser.sampleUser
+        user.moneyboardMonthliesJSON = try monthlySnapshot(syntheticMonthlies)
+        try MoneyboardMonthliesSync.apply(to: &user)
+        user.months = [Month(budget: 1000, purchases: [
+            Purchase(name: "Tracked covered day", date: date("2026-12-01"), cost: 90, category: "Dining"),
+            Purchase(name: "Netflix", date: date("2026-12-20"), cost: 20, category: "Leisure"),
+            Purchase(name: "Tracked cafe", date: date("2026-12-21"), cost: 12, category: "Dining")],
+            startDate: date("2026-12-01"), endDate: date("2026-12-31"))]
+        user.moneyboardStatements = [.init(bank: "Synthetic", card: "0000", close: "2026-12-31", rows: [
+            .init(date: "2026-12-01", name: "Rent", amount: 200000, isMonthly: true)])]
+        let result = user.statementMonths(now: date("2027-01-01"))
+        XCTAssertEqual(result[0].purchases.map(\.name), ["Tracked cafe"])
+        XCTAssertEqual(Month.moneySpent(for: result[0]), 12)
+    }
+
+    func testDailyHistoryMergePreservesCreditsAndIgnoresInvalidOrCurrentStatements() {
+        var user = ThriftyUser.sampleUser
+        user.months = [Month(budget: 100, purchases: [
+            Purchase(name: "Covered charge", date: date("2026-12-05"), cost: 90, category: "Dining"),
+            Purchase(name: "Saved charge", date: date("2026-12-06"), cost: 40, category: "Dining"),
+            Purchase(name: "Saved credit", date: date("2026-12-07"), cost: -5, category: "Credits")],
+            startDate: date("2026-12-01"), endDate: date("2026-12-31"))]
+        user.moneyboardStatements = [
+            .init(bank: "Synthetic", card: "0000", close: "2026-12-31", rows: [.init(date: "2026-12-05", name: "Statement credit", amount: -1000)]),
+            .init(bank: "Synthetic", card: "bad", close: "2026-12-31", rows: [.init(date: "2026-12-06", name: "Invalid", amount: 99999)]),
+            .init(bank: "Synthetic", card: "1111", close: "2027-01-31", rows: [.init(date: "2027-01-05", name: "Current", amount: 99999)])]
+        let result = user.statementMonths(now: date("2027-01-10"))
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(Set(result[0].purchases.map(\.name)), ["Statement credit", "Saved charge", "Saved credit"])
+        XCTAssertEqual(Month.moneySpent(for: result[0]), 25)
     }
 
     func testMoneyboardClassifierLeavesMarketplacesUnknownAndUsesTrainedMerchants() {

@@ -35,7 +35,7 @@ Set your monthly limit in Settings with a dollar field, quick presets, and a dai
 | --- | --- | --- |
 | <img src="docs/screenshots/feature-history.png" alt="Monthly history with green and red budget cards" width="235"> | <img src="docs/screenshots/feature-history-month.png" alt="Historical month's spending, budget, and purchase list" width="235"> | <img src="docs/screenshots/feature-categories.png" alt="Editable categories with consistent colored icon tiles" width="235"> |
 
-Green/red history cards show months under/over budget. When Moneyboard statements are available for a past month, they supply that month's history; otherwise Thrifty uses tracked purchases. Monthly bills (planned payments and detected recurring charges) are excluded from historical totals and purchase lists, with original records preserved. Category names, icons, and colors are customizable and shared with Moneyboard through the account integration.
+Green/red history cards show months under/over budget. For each day of a past month, History uses Moneyboard statement entries when available and Thrifty’s tracked entries otherwise. This selects one source per day across all cards, without adding both copies. Monthly bills (planned payments and detected recurring charges) are excluded from historical totals and purchase lists, with original records preserved. Category names, icons, and colors are customizable and shared with Moneyboard through the account integration.
 
 ### Choose your purchase style
 

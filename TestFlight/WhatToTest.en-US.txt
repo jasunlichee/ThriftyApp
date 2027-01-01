@@ -3,13 +3,13 @@ New in this beta: Purchase styles, Payments, and faster History
 • Choose Icon tiles, Dots, Labels, or Original in Settings → Purchase style. Previews show how Summary and History will look. The category editor also shows a clearly marked sample purchase in the selected style.
 • Payments displays bank logos and service icons. Cards and monthly recurring payments use a 1–31 day wheel; shorter months use their last day and later months restore the chosen day. Due labels are shorter, for example “Monthly · Due Jan 1”.
 • Moneyboard users: enable “Also share statement history, categories and monthlies” in the updated desktop app to import planned bills and detected recurring charges. Phone edits, paused schedules, and deleted synced payments should stay respected on later syncs.
-• History excludes monthly bills from totals and purchase lists while retaining the original records. It reuses cached monthly totals when you switch tabs. Pull down on Purchase History to refresh synced statements and recalculate.
+• History merges past months by calendar day: if Moneyboard has entries for a day, it uses those entries; otherwise it keeps Thrifty’s saved entries for that day. Monthly bills are excluded from totals and lists while retaining the original records. It reuses cached monthly totals when you switch tabs. Pull down on Purchase History to refresh synced statements and recalculate.
 
 Please test:
 • Purchase styles persist, category previews match, and text stays readable in light/dark mode.
 • Card/subscription due days and reminders work across month ends.
 • Moneyboard sync creates each recurring payment once and does not overwrite phone edits.
-• History totals and visible purchases agree after monthly bills are excluded. Refreshing or switching tabs preserves correct totals and responsive navigation.
+• History totals and visible purchases agree after the daily merge and monthly bill exclusions. Days with statement entries must not also show tracked entries; uncovered days should retain them. Refreshing or switching tabs preserves correct totals and responsive navigation.
 • Existing bank captures and widgets continue to update correctly.
 
 Open Thrifty once after updating. Moneyboard must be rebuilt/updated and synced for the new schedule and statement metadata. Report missing or misclassified bills, duplicates, stale totals, or clipped text; omit account details and raw bank notifications.

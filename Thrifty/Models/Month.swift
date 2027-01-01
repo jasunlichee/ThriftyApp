@@ -175,7 +175,8 @@ struct MoneyboardStatement: Codable, Equatable {
 }
 
 extension ThriftyUser {
-    /// Statement rows are projected separately, so tracked purchases are never deleted.
+    /// Statement days take precedence; uncovered days retain tracked purchases.
+    /// Projection never deletes or mutates either source.
     func statementMonths(now: Date = Date()) -> [Month] {
         let current = String(PaymentDates.isoString(now).prefix(7))
         var grouped: [String: [Purchase]] = [:]
@@ -198,9 +199,17 @@ extension ThriftyUser {
             guard let start = PaymentDates.isoDate(key + "-01"), let interval = PaymentDates.calendar.dateInterval(of: .month, for: start) else { return nil }
             let previous = months.first { PaymentDates.calendar.isDate($0.startDate, equalTo: start, toGranularity: .month) }
             let stableID = UUID(uuidString: "00000000-0000-0000-0000-" + key.replacingOccurrences(of: "-", with: "").padding(toLength: 12, withPad: "0", startingAt: 0))!
-            let excluded = monthlyBillIDs(in: purchases, classifications: classifications)
+            // Coverage is determined before excluding bills. A statement-only bill
+            // day must not bring the tracked copy of that day back into spending.
+            let statementDays = Set(purchases.map { PaymentDates.isoString($0.date) })
+            let fallback = (previous?.purchases ?? []).filter { purchase in
+                let day = PaymentDates.isoString(purchase.date)
+                return day.hasPrefix(key + "-") && !statementDays.contains(day)
+            }
+            let merged = purchases + fallback
+            let excluded = monthlyBillIDs(in: merged, classifications: classifications)
             return Month(id: stableID, budget: previous?.budget ?? budget,
-                         purchases: purchases.filter { !excluded.contains($0.id.uuidString) }, startDate: start,
+                         purchases: merged.filter { !excluded.contains($0.id.uuidString) }, startDate: start,
                          endDate: PaymentDates.calendar.date(byAdding: .day, value: -1, to: interval.end)!)
         }.sorted { $0.startDate > $1.startDate }
     }

@@ -403,6 +403,23 @@ final class ThriftyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["notification.parserTests"].exists)
     }
 
+    func testHistoryMergesStatementAndTrackedDaysWithoutRestoringBillDays() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--thrifty-demo", "--thrifty-monthlies-fixtures", "--thrifty-daily-history-fixtures"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["History"].tap()
+        let spent = app.staticTexts["$535.00"]
+        XCTAssertTrue(spent.waitForExistence(timeout: 10))
+        spent.tap()
+        XCTAssertTrue(app.staticTexts["SYNTHETIC TRACKED FALLBACK"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["SYNTHETIC CAFE"].exists)
+        XCTAssertTrue(app.staticTexts["SYNTHETIC SHOP"].exists)
+        XCTAssertFalse(app.staticTexts["SYNTHETIC REPLACED"].exists)
+        XCTAssertFalse(app.staticTexts["SYNTHETIC BILL DAY"].exists)
+        XCTAssertFalse(app.staticTexts["Rent"].exists)
+    }
+
     func testSyncedMonthliesShowLogosAndHistoryExcludesBills() {
         let app = XCUIApplication()
         app.launchArguments = ["--thrifty-demo", "--thrifty-monthlies-fixtures"]

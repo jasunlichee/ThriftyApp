@@ -249,6 +249,14 @@ private struct ThriftyDemoView: View {
                 .init(date: period + "-20", name: "Netflix", amount: 2000, cat: "Leisure", isMonthly: true),
                 .init(date: period + "-12", name: "SYNTHETIC CAFE", amount: 20000, cat: "Dining", isMonthly: false),
                 .init(date: period + "-18", name: "SYNTHETIC SHOP", amount: 30000, cat: "Shopping", isMonthly: false)])]
+            if ProcessInfo.processInfo.arguments.contains("--thrifty-daily-history-fixtures") {
+                let start = PaymentDates.isoDate(period + "-01")!
+                user.months.append(Month(budget: 1000, purchases: [
+                    Purchase(name: "SYNTHETIC TRACKED FALLBACK", date: PaymentDates.isoDate(period + "-22")!, cost: 35, category: "Dining"),
+                    Purchase(name: "SYNTHETIC REPLACED", date: PaymentDates.isoDate(period + "-12")!, cost: 200, category: "Dining"),
+                    Purchase(name: "SYNTHETIC BILL DAY", date: start, cost: 90, category: "Dining")],
+                    startDate: start, endDate: PaymentDates.isoDate(period + "-28")!))
+            }
         }
         return user
     }
