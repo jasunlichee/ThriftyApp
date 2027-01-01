@@ -175,6 +175,32 @@ final class ChaseNotificationTests: XCTestCase {
         XCTAssertEqual(ChaseNotificationParser.parse(ChaseSyntheticFixtures.observedCiti.replacingOccurrences(of: " View details now.", with: "")), expected)
     }
 
+    func testCitiMerchantStoreNumberDoesNotExposeCardSuffix() throws {
+        let merchant = "SYNTHETIC'S #12345 VANCOUVER CA"
+        let text = ChaseSyntheticFixtures.observedCiti.replacingOccurrences(
+            of: "SYNTHETIC PUB VANCOUVER CA", with: merchant)
+        let expected = ChaseNotificationParser.Result.purchase(.init(merchant: merchant, amountMinor: 2345))
+        XCTAssertEqual(ChaseNotificationParser.parse(text), expected)
+        XCTAssertEqual(ChaseNotificationParser.parse(text, title: "Citi Alert: Transaction Exceeds"), expected)
+        let store = try makeStore()
+        XCTAssertEqual(try store.process(text, source: .synthetic), .queued)
+        XCTAssertEqual(try store.snapshot().entries.first?.merchant, merchant)
+        let saved = try String(contentsOf: store.directory.appendingPathComponent("pending-tests.json"), encoding: .utf8)
+        XCTAssertFalse(saved.contains("0000"))
+        XCTAssertFalse(saved.contains("View details"))
+        XCTAssertFalse(saved.contains("on card"))
+    }
+
+    func testStoreNumberExceptionStillRejectsSensitiveNumbers() {
+        for merchant in ["SYNTHETIC 12345", "SYNTHETIC #1234567890123456",
+                         "SYNTHETIC #12345 4321", "SYNTHETIC #12345 ACCOUNT",
+                         "SYNTHETIC #12345ENDING", "SYNTHETIC #12345/4321"] {
+            let text = ChaseSyntheticFixtures.observedCiti.replacingOccurrences(
+                of: "SYNTHETIC PUB VANCOUVER CA", with: merchant)
+            XCTAssertEqual(ChaseNotificationParser.parse(text), .needsReview(.unsupportedFormat))
+        }
+    }
+
     func testCitiFormatRejectsNegativeContextAmbiguityAndUnsafeMerchants() {
         let text = ChaseSyntheticFixtures.observedCiti
         XCTAssertEqual(ChaseNotificationParser.parse(text, title: "Security alert"), .ignored(.security))

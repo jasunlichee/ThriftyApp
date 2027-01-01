@@ -152,10 +152,14 @@ enum ChaseNotificationParser {
     private static func safeMerchant(_ text: String) -> String? {
         let merchant = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // Domain-style merchant names and processor asterisks are legitimate descriptors.
-        // Keep rejecting links, card/account data, long digit strings, and truncation markers.
+        // A bounded #store-number token is a legitimate merchant identifier. Exempt
+        // only that token from the digit safeguard; retain it in the merchant name.
+        // Unmarked long numbers, card/account data, links, and truncation stay blocked.
+        let privacyCheck = merchant.replacingOccurrences(
+            of: #"(?:^| )#[0-9]{4,6}(?= |$)"#, with: " ", options: .regularExpression)
         guard merchant.count <= 80, !merchant.contains("…"), !merchant.contains("..."),
               contains(#"^[A-Za-z0-9][A-Za-z0-9 &'’.,#()/+*\-]*$"#, in: merchant),
-              !contains(#"[0-9]{4,}|\b(card|account|ending|https?|www|chase)\b"#, in: merchant) else { return nil }
+              !contains(#"[0-9]{4,}|\b(card|account|ending|https?|www|chase)\b"#, in: privacyCheck) else { return nil }
         return merchant
     }
 
