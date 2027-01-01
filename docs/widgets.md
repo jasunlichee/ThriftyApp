@@ -1,18 +1,22 @@
 # Thrifty widgets
 
-The widget update uses version **1.2**. Local build **16.6** was signed with the shared App Group, installed on the paired iPhone, and approved locally before preparing TestFlight distribution. The GitHub README includes renders of the actual widget views using synthetic data.
+The widget update uses version **1.2**. Local build **18.1** includes Left/Spent options and was installed and approved on the paired iPhone before TestFlight distribution. The GitHub README includes renders of the actual widget views using synthetic data.
 
 ## Available widgets
 
-- **Spending budget**, small: category ring with only the remaining amount inside, rounded to the nearest dollar. Medium and large rings use the same whole-dollar display.
+- **Spending budget**, small: category ring with the selected monthly amount and a small “left” or “spent” label inside, rounded to the nearest dollar. Medium and large rings use the same whole-dollar display.
 - **Spending budget**, medium: the same ring, larger monthly spent/budget rows, and a green or red pill showing the amount left or over today. The daily-allowance baseline is calculated internally but not shown as a separate row.
 - **Spending budget**, large: the medium header plus the four latest purchases, using the account's category icons and colors.
-- **Budget ring**, circular Lock Screen widget: a monochrome progress ring with the remaining amount inside, rounded to the nearest dollar for legibility. Detailed spending rows, daily status, purchase amounts, and the inline widget retain cents.
-- **Budget balance**, inline Lock Screen widget: remaining amount and “left,” above the clock.
+- **Budget ring**, circular Lock Screen widget: a monochrome progress ring with the selected Left or Spent amount inside, rounded to the nearest dollar for legibility. Detailed spending rows, daily status, purchase amounts, and the inline widget retain cents.
+- **Budget balance**, inline Lock Screen widget: the selected amount and “left” or “spent,” above the clock.
+
+Home Screen widgets offer **Show → Amount Left / Amount Spent** in Edit Widget. Amount Left remains the default for existing widgets. The ring continues to visualize spending by category in either mode; the selection changes its center amount.
+
+The circular and inline Lock Screen widgets each have separate **Left** and **Spent** gallery versions. Existing widget kinds are preserved. Both versions use the same monthly totals, sign-out behavior, and Summary destination.
 
 Home Screen widgets support **Automatic**, **Light**, and **Dark** in Edit Widget. Automatic follows the device appearance. iOS tint/clear rendering can additionally adapt the widget's colors. The widget extension requires iOS 17 or later; the containing app retains its existing deployment target.
 
-Tap a widget or a purchase row in the large widget to open the current month's Summary, without opening a purchase editor. Cached purchase links from earlier local widget builds also redirect to Summary. All five prompt for sign-in when the shared account snapshot is absent. Signing out clears the shared snapshot and requests widget timeline reloads.
+Tap a widget or a purchase row in the large widget to open the current month's Summary, without opening a purchase editor. Cached purchase links from earlier local widget builds also redirect to Summary. All variants prompt for sign-in when the shared account snapshot is absent. Signing out clears the shared snapshot and requests widget timeline reloads.
 
 ## Adaptive daily allowance
 
@@ -34,8 +38,8 @@ Account edits and synced budget/category changes publish a new snapshot. A succe
 
 ## Validation
 
-`ThriftyTests/WidgetBudgetTests.swift` covers adaptive allowance, midnight/month resets, DST/leap days, refunds/overspending, invalid amounts, bill exclusion, category appearances, duplicate IDs, concurrent foreground/capture merges, account switches, sign-out, corrupt-cache recovery, deep links, and image renders of all five layouts in light/dark plus signed-out states.
+`ThriftyTests/WidgetBudgetTests.swift` covers adaptive allowance, midnight/month resets, DST/leap days, refunds/overspending, invalid amounts, bill exclusion, category appearances, duplicate IDs, concurrent foreground/capture merges, account switches, sign-out, corrupt-cache recovery, deep links, and amount-mode selection and image renders of all five layouts in both Left/Spent modes, light/dark, and signed-out states.
 
-The complete unit suite passed: **86 passed, 1 existing skip**, with no failures. The signed app and extension both contain the shared App Group entitlement; compiled App Intent description checks passed for both bundles. File-protection assertions run on real devices because Simulator uses the Mac filesystem.
+The latest complete unit suite passed: **89 passed, 1 existing skip**, with no failures. The signed app and extension both contain the shared App Group entitlement; compiled App Intent description checks passed for both bundles. File-protection assertions run on real devices because Simulator uses the Mac filesystem.
 
 To run locally, use scheme **Thrifty** and a simulator or paired development device. Builds include the **ThriftyWidgets** extension automatically. After local approval, the existing Xcode Cloud distribution workflow uploads builds to TestFlight. `TestFlight/WhatToTest.en-US.txt` supplies the beta notes.

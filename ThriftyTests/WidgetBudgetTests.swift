@@ -230,6 +230,19 @@ final class WidgetBudgetTests: XCTestCase {
         XCTAssertEqual(navigation.destination, .summary)
     }
 
+    func testAmountModesUseMonthlyTotalsAndDescribeOverspending() {
+        let value = snapshot([record(2345, "2026-06-15 10:00")]).budget(at: date("2026-06-16 12:00"), calendar: calendar)
+        XCTAssertEqual(WidgetBudgetAmount.left.minorUnits(in: value), 97655)
+        XCTAssertEqual(WidgetBudgetAmount.spent.minorUnits(in: value), 2345)
+        XCTAssertEqual(WidgetBudgetAmount.left.label, "left")
+        XCTAssertEqual(WidgetBudgetAmount.spent.label, "spent")
+        XCTAssertTrue(WidgetBudgetAmount.spent.accessibilityLabel(in: value).hasSuffix("spent this month"))
+        let over = snapshot([record(105000, "2026-06-15 10:00")]).budget(at: date("2026-06-16 12:00"), calendar: calendar)
+        XCTAssertEqual(WidgetBudgetAmount.left.minorUnits(in: over), -5000)
+        XCTAssertEqual(WidgetBudgetAmount.spent.minorUnits(in: over), 105000)
+        XCTAssertTrue(WidgetBudgetAmount.left.accessibilityLabel(in: over).hasSuffix("over this month's budget"))
+    }
+
     @MainActor
     func testRenderAllWidgetLayoutsAndSignedOutStates() throws {
         if #available(iOS 17.0, *) {
@@ -243,8 +256,9 @@ final class WidgetBudgetTests: XCTestCase {
                 (.inline, "inline", .init(width: 250, height: 26))
             ]
             for (layout, name, size) in layouts {
+              for amount in WidgetBudgetAmount.allCases {
                 for dark in [false, true] {
-                    let view = WidgetBudgetView(budget: value, layout: layout)
+                    let view = WidgetBudgetView(budget: value, layout: layout, amount: amount)
                         .padding(layout == .small ? 12 : (layout == .medium || layout == .large ? 14 : 0))
                         .frame(width: size.width, height: size.height)
                         .environment(\.colorScheme, dark ? .dark : .light)
@@ -253,17 +267,18 @@ final class WidgetBudgetTests: XCTestCase {
                     let image = try XCTUnwrap(renderer.uiImage)
                     XCTAssertEqual(image.size, size)
                     let attachment = XCTAttachment(image: image)
-                    attachment.name = "Widget-\(name)-\(dark ? "dark" : "light")"
+                    attachment.name = "Widget-\(name)-\(dark ? "dark" : "light")-\(amount.rawValue)"
                     attachment.lifetime = .keepAlways; add(attachment)
                 }
-                let view = WidgetBudgetView(budget: nil, layout: layout)
+                let view = WidgetBudgetView(budget: nil, layout: layout, amount: amount)
                     .frame(width: size.width, height: size.height)
                     .environment(\.colorScheme, .light)
                     .background(.white)
                 let renderer = ImageRenderer(content: view); renderer.scale = 2
                 let image = try XCTUnwrap(renderer.uiImage)
                 let attachment = XCTAttachment(image: image)
-                attachment.name = "Widget-\(name)-signed-out"; attachment.lifetime = .keepAlways; add(attachment)
+                attachment.name = "Widget-\(name)-signed-out-\(amount.rawValue)"; attachment.lifetime = .keepAlways; add(attachment)
+              }
             }
         }
     }

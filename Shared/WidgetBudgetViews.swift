@@ -4,6 +4,22 @@ enum WidgetBudgetLayout: CaseIterable {
     case small, medium, large, circular, inline
 }
 
+enum WidgetBudgetAmount: String, CaseIterable {
+    case left, spent
+
+    var label: String { rawValue }
+    func minorUnits(in budget: WidgetBudget) -> Int64 {
+        self == .left ? budget.remainingMinor : budget.spentMinor
+    }
+    func accessibilityLabel(in budget: WidgetBudget) -> String {
+        let amount = minorUnits(in: budget)
+        if self == .left && amount < 0 {
+            return WidgetMoney.text(-amount) + " over this month's budget"
+        }
+        return WidgetMoney.text(amount) + (self == .left ? " left in this month's budget" : " spent this month")
+    }
+}
+
 enum WidgetBudgetAppearance: String, CaseIterable {
     case automatic, light, dark
     func scheme(_ system: ColorScheme) -> ColorScheme {
@@ -15,6 +31,7 @@ struct WidgetBudgetView: View {
     var budget: WidgetBudget?
     var layout: WidgetBudgetLayout
     var appearance: WidgetBudgetAppearance = .automatic
+    var amount: WidgetBudgetAmount = .left
     @Environment(\.colorScheme) private var systemScheme
     private var scheme: ColorScheme { appearance.scheme(systemScheme) }
     var background: Color { scheme == .dark ? Color(white: 0.14) : .white }
@@ -24,16 +41,16 @@ struct WidgetBudgetView: View {
             if let budget {
                 switch layout {
                 case .small:
-                    WidgetBudgetRing(budget: budget)
+                    WidgetBudgetRing(budget: budget, amount: amount)
                         .padding(4)
                 case .medium:
                     overview(budget)
                 case .large:
                     large(budget)
                 case .circular:
-                    WidgetBudgetRing(budget: budget, monochrome: true)
+                    WidgetBudgetRing(budget: budget, monochrome: true, amount: amount)
                 case .inline:
-                    Text(WidgetMoney.text(budget.remainingMinor) + " left")
+                    Text(WidgetMoney.text(amount.minorUnits(in: budget)) + " " + amount.label)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
             } else {
@@ -69,7 +86,7 @@ struct WidgetBudgetView: View {
         GeometryReader { geometry in
         let ringSide = min(124, geometry.size.height, geometry.size.width * 0.38)
         HStack(spacing: 12) {
-            WidgetBudgetRing(budget: value)
+            WidgetBudgetRing(budget: value, amount: amount)
                 .frame(width: ringSide, height: ringSide)
             VStack(alignment: .leading, spacing: 5) {
                 Text(value.monthTitle).font(.system(size: 16, weight: .semibold)).lineLimit(1)
@@ -150,6 +167,7 @@ struct WidgetBudgetView: View {
 struct WidgetBudgetRing: View {
     var budget: WidgetBudget
     var monochrome = false
+    var amount: WidgetBudgetAmount = .left
 
     var body: some View {
         GeometryReader { geometry in
@@ -169,19 +187,22 @@ struct WidgetBudgetRing: View {
                             .rotationEffect(.degrees(-90))
                     }
                 }
-                Text(WidgetMoney.wholeDollarText(budget.remainingMinor))
-                    .font(.system(size: side * (monochrome ? 0.23 : 0.205), weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.35)
-                    .frame(width: side * 0.70)
+                VStack(spacing: monochrome ? 0 : 2) {
+                    Text(WidgetMoney.wholeDollarText(amount.minorUnits(in: budget)))
+                        .font(.system(size: side * (monochrome ? 0.23 : 0.205), weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.35)
+                    Text(amount.label)
+                        .font(.system(size: max(monochrome ? 7 : 9, side * 0.075), weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(width: side * 0.70)
             }
             .frame(width: max(0, side - line), height: max(0, side - line))
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(budget.remainingMinor >= 0
-            ? WidgetMoney.text(budget.remainingMinor) + " left in this month's budget"
-            : WidgetMoney.text(-budget.remainingMinor) + " over this month's budget")
+        .accessibilityLabel(amount.accessibilityLabel(in: budget))
     }
 }
 

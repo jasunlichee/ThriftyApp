@@ -12,7 +12,7 @@ Thrifty is a SwiftUI spending tracker for iPhone. Track purchases against a mont
 - **Moneyboard integration:** shared category appearances and statement-backed past-month history, with tracked purchases as the fallback when statement data is unavailable.
 - **Payments:** separate card due dates, recurring payments, and optional reminders one day before a due date.
 - **Dark mode:** switch appearance from Settings.
-- **Widgets (iOS 17+):** three Home Screen sizes plus circular and inline Lock Screen widgets. See your remaining budget, an adaptive amount left to spend today, and recent purchases. Home Screen widgets offer Automatic, Light, and Dark appearances.
+- **Widgets (iOS 17+):** three Home Screen sizes plus circular and inline Lock Screen widgets. See your remaining budget, an adaptive amount left to spend today, and recent purchases. Home Screen widgets offer Amount Left or Amount Spent and Automatic, Light, and Dark appearances.
 
 ## See Thrifty in action
 
@@ -66,7 +66,7 @@ Enter a purchase manually or use bank notification capture (beta). Thrifty sugge
 | --- | --- | --- |
 | <img src="docs/screenshots/widgets/small-light.png" alt="Category ring with a whole-dollar remaining balance" width="180"> | <img src="docs/screenshots/widgets/medium-light.png" alt="Remaining balance, spent and budget rows, and a daily over-budget pill" width="300"> | <img src="docs/screenshots/widgets/large-light.png" alt="Budget overview with the latest colored purchase cards" width="260"> |
 
-The small widget keeps just the category ring and remaining balance. Medium adds larger Spent/Budget rows and a green or red pill showing how much is left to spend today or how much you are over. Large adds your four latest purchases with their category icons and colors. Ring balances round to the nearest dollar; detailed amounts retain cents. Tap the widget or a purchase row to open Summary, without jumping into the purchase editor.
+The small widget keeps just the category ring, a whole-dollar amount, and a small “left” or “spent” label. Medium adds larger Spent/Budget rows and a green or red pill showing how much is left to spend today or how much you are over. Large adds your four latest purchases with their category icons and colors. Ring balances round to the nearest dollar; detailed amounts retain cents. Tap the widget or a purchase row to open Summary, without jumping into the purchase editor.
 
 Today's spending allowance adapts to your month: the budget left at the start of today is divided by the remaining calendar days, including today, then today's purchases reduce that allowance. For example, $375 remaining with 15 days left gives a $25 allowance; spending $10 today leaves $15. The calculation rebalances at midnight, uses the synced account budget, and excludes Moneyboard bill payments just like the app's spending summary.
 
@@ -74,7 +74,11 @@ Today's spending allowance adapts to your month: the budget left at the start of
 | --- | --- |
 | <img src="docs/screenshots/widgets/circular-dark.png" alt="Monochrome budget progress ring with a whole-dollar balance" width="100"> | <img src="docs/screenshots/widgets/inline-dark.png" alt="Compact remaining budget text for above the Lock Screen clock" width="250"> |
 
-Add **Spending budget** from the Home Screen widget gallery and swipe between its three sizes. Long-press an added widget → **Edit Widget** to choose Automatic, Light, or Dark. On the Lock Screen, add **Budget ring** below the clock, or **Budget balance** in the date area above it. All five prompt for sign-in after logout. iOS controls when requested widget refreshes appear.
+| Spent ring | Spent inline |
+| --- | --- |
+| <img src="docs/screenshots/widgets/circular-spent-dark.png" alt="Lock Screen ring showing the monthly amount spent" width="100"> | <img src="docs/screenshots/widgets/inline-spent-dark.png" alt="Monthly amount spent above the Lock Screen clock" width="250"> |
+
+Add **Spending budget** from the Home Screen widget gallery and swipe between its three sizes. Long-press an added widget → **Edit Widget** to choose **Amount Left** or **Amount Spent**, alongside Automatic, Light, or Dark appearance. On the Lock Screen, add **Budget ring — Left / Spent** below the clock, or **Budget balance — Left / Spent** in the date area above it. Both Lock Screen types have separate Left and Spent versions. Every widget prompts for sign-in after logout. iOS controls when requested widget refreshes appear.
 
 <details>
 <summary>Dark Home Screen widgets and signed-out state</summary>
